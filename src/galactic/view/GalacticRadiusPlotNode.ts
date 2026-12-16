@@ -48,6 +48,7 @@ export type GalacticRadiusPlotNodeOptions = {
   curveColorProperty: ProfileColorProperty;
   valueAtRadius: (radiusKpc: number) => number;
   accessibleNameProperty: ReadOnlyProperty<string>;
+  accessibleHelpTextProperty?: ReadOnlyProperty<string>;
 };
 
 export class GalacticRadiusPlotNode extends Node {
@@ -99,6 +100,7 @@ export class GalacticRadiusPlotNode extends Node {
       tagName: "div",
       focusable: true,
       accessibleName: options.accessibleNameProperty,
+      ...(options.accessibleHelpTextProperty && { accessibleHelpText: options.accessibleHelpTextProperty }),
     });
 
     model.selectedRadiusProperty.link((radius) => {

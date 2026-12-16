@@ -143,6 +143,7 @@ export class SHZDiagramNode extends Node {
       tagName: "div",
       focusable: true,
       accessibleName: a11y.controls.planetDraggableStringProperty,
+      accessibleHelpText: a11y.controls.planetDraggableHelpTextStringProperty,
     });
     contentLayer.addChild(planetNode);
 

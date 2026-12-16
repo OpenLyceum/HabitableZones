@@ -9,13 +9,16 @@
  *   3. a full-width "Timeline and Simulation Controls" region (bottom).
  */
 
+import { Multilink } from "scenerystack/axon";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
 import { Node } from "scenerystack/scenery";
 import { ResetAllButton } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
+import { Utterance } from "scenerystack/utterance-queue";
 import { FLAT_RESET_ALL_BUTTON_OPTIONS } from "../../common/HabitableZonesButtonOptions.js";
 import { HabitableZonesPanel } from "../../common/HabitableZonesPanel.js";
 import { SCREEN_VIEW_MARGIN, SHZ_DIAGRAM_VIEW_HEIGHT } from "../../HabitableZonesConstants.js";
+import { StringManager } from "../../i18n/StringManager.js";
 import type { CircumstellarModel } from "../model/CircumstellarModel.js";
 import { CircumstellarControlPanel } from "./CircumstellarControlPanel.js";
 import { CircumstellarScreenSummaryContent } from "./CircumstellarScreenSummaryContent.js";
@@ -113,6 +116,36 @@ export class CircumstellarScreenView extends ScreenView {
       timelineNode.timeControl,
       resetAllButton,
     ];
+
+    const a11y = StringManager.getInstance().getCircumstellarA11yStrings();
+    const statusUtterance = new Utterance();
+    const statusMultilink = Multilink.lazyMultilink(
+      [model.planetStatusProperty, model.isPlanetDestroyedProperty],
+      (status, destroyed) => {
+        if (destroyed) {
+          statusUtterance.alert = a11y.responses.planetDestroyedStringProperty;
+        } else if (status === "tooHot") {
+          statusUtterance.alert = a11y.responses.planetTooHotStringProperty;
+        } else if (status === "tooCold") {
+          statusUtterance.alert = a11y.responses.planetTooColdStringProperty;
+        } else {
+          statusUtterance.alert = a11y.responses.planetTemperateStringProperty;
+        }
+        this.addAccessibleContextResponse(statusUtterance);
+      },
+    );
+    const hzModeUtterance = new Utterance({ alert: a11y.responses.hzModeChangedStringProperty });
+    const onHzModeChanged = () => this.addAccessibleContextResponse(hzModeUtterance);
+    model.hzModeProperty.lazyLink(onHzModeChanged);
+    const realSystemUtterance = new Utterance({ alert: a11y.responses.realSystemChangedStringProperty });
+    const onRealSystemChanged = () => this.addAccessibleContextResponse(realSystemUtterance);
+    model.selectedRealSystemIdProperty.lazyLink(onRealSystemChanged);
+    this.addDisposable(statusMultilink, {
+      dispose: () => {
+        model.hzModeProperty.unlink(onHzModeChanged);
+        model.selectedRealSystemIdProperty.unlink(onRealSystemChanged);
+      },
+    });
   }
 
   public reset(): void {

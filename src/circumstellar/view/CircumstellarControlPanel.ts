@@ -66,6 +66,7 @@ export class CircumstellarControlPanel extends HabitableZonesPanel {
     const realSystemComboBox = new ComboBox(model.selectedRealSystemIdProperty, realSystemItems, listParent, {
       ...SIM_COMBO_BOX_OPTIONS,
       accessibleName: a11y.controls.realSystemSelectorStringProperty,
+      accessibleHelpText: a11y.controls.realSystemSelectorHelpTextStringProperty,
     });
 
     const starItems: ComboBoxItem<number>[] = SHZ_STARS.map((star, index) => {
@@ -82,6 +83,7 @@ export class CircumstellarControlPanel extends HabitableZonesPanel {
     const starComboBox = new ComboBox(model.selectedStarIndexProperty, starItems, listParent, {
       ...SIM_COMBO_BOX_OPTIONS,
       accessibleName: a11y.controls.starSelectorStringProperty,
+      accessibleHelpText: a11y.controls.starSelectorHelpTextStringProperty,
       enabledProperty: DerivedProperty.not(model.isStarMassLockedProperty),
     });
 
@@ -92,6 +94,7 @@ export class CircumstellarControlPanel extends HabitableZonesPanel {
       {
         enabledRangeProperty: model.displayPlanetDistanceProperty.rangeProperty,
         accessibleName: a11y.controls.planetDistanceControlStringProperty,
+        accessibleHelpText: a11y.controls.planetDistanceControlHelpTextStringProperty,
         titleNodeOptions: { font: LABEL_FONT, fill: HabitableZonesColors.textColorProperty },
         numberDisplayOptions: {
           decimalPlaces: 3,
@@ -128,6 +131,7 @@ export class CircumstellarControlPanel extends HabitableZonesPanel {
       ...SIM_RADIO_BUTTON_GROUP_OPTIONS,
       orientation: "horizontal",
       accessibleName: a11y.controls.hzModeSelectorStringProperty,
+      accessibleHelpText: a11y.controls.hzModeSelectorHelpTextStringProperty,
     });
 
     const readout = (

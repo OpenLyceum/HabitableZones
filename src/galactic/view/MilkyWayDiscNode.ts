@@ -79,6 +79,7 @@ export class MilkyWayDiscNode extends Node {
       tagName: "div",
       focusable: true,
       accessibleName: a11y.controls.radiusCursorStringProperty,
+      accessibleHelpText: a11y.controls.radiusCursorHelpTextStringProperty,
     });
     model.selectedRadiusProperty.link((radius) => {
       radialHandle.x = modelViewTransform.modelToViewX(radius);

@@ -28,6 +28,7 @@ export class GalacticControlPanel extends HabitableZonesPanel {
       GALACTIC_RADIUS_RANGE_KPC,
       {
         accessibleName: a11y.controls.radiusControlStringProperty,
+        accessibleHelpText: a11y.controls.radiusControlHelpTextStringProperty,
         titleNodeOptions: { fill: HabitableZonesColors.textColorProperty },
         numberDisplayOptions: {
           decimalPlaces: 1,

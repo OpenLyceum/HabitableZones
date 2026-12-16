@@ -91,14 +91,29 @@
       "currentDetailsPattern": "The selected star has a mass of {{mass}} solar masses and an age of {{age}}. Its effective temperature is {{temperature}} kelvin. Its habitable zone spans {{hzInner}} to {{hzOuter}} astronomical units. The planet orbits at {{distance}} astronomical units and is currently {{status}}.",
       "controls": {
         "starSelector": "Star Mass",
+        "starSelectorHelpText": "Choose the star's initial mass, which sets its luminosity, habitable zone, and lifetime.",
         "planetDistanceControl": "Planet Distance",
+        "planetDistanceControlHelpText": "Adjust the planet's orbital distance from the star in astronomical units.",
         "hzModeSelector": "Habitable Zone Mode",
+        "hzModeSelectorHelpText": "Switch between optimistic and conservative inner and outer habitable zone boundaries.",
         "showOrbitsCheckbox": "Show Reference Orbits",
         "planetDraggable": "Planet",
+        "planetDraggableHelpText": "Drag horizontally or use the left and right arrow keys to change the planet's orbital distance.",
         "timelineCursor": "Stellar Age",
+        "timelineCursorHelpText": "Drag or use the left and right arrow keys to scrub through the star's evolutionary age.",
+        "rateSliderHelpText": "Adjust how fast stellar age advances during animation.",
         "realSystemSelector": "Real Exoplanet System",
+        "realSystemSelectorHelpText": "Load a real exoplanet system preset to compare its planets with the habitable zone.",
         "zoomIn": "Zoom In on Diagram",
         "zoomOut": "Zoom Out on Diagram"
+      },
+      "responses": {
+        "planetTooHot": "Planet is now too hot, inside the inner edge of the habitable zone.",
+        "planetTemperate": "Planet is now temperate, inside the habitable zone.",
+        "planetTooCold": "Planet is now too cold, beyond the outer edge of the habitable zone.",
+        "planetDestroyed": "Planet has been destroyed by the expanding star.",
+        "hzModeChanged": "Habitable zone boundaries updated.",
+        "realSystemChanged": "Exoplanet system selection updated."
       },
       "ageBillionYearsPattern": "{{value}} billion years",
       "ageMillionYearsPattern": "{{value}} million years"
@@ -112,9 +127,16 @@
       "currentDetailsPattern": "The selected radius is {{radius}} kiloparsecs from the galactic center. Metallicity is {{metallicity}}, catastrophic risk is {{risk}}, and habitability is {{habitability}}. The location is {{ghzStatus}}.",
       "controls": {
         "radiusControl": "Galactocentric Radius",
+        "radiusControlHelpText": "Adjust the distance from the Milky Way's center to inspect metallicity, risk, and habitability.",
         "radiusCursor": "Selected Radius on Galaxy Disc",
+        "radiusCursorHelpText": "Drag or use the left and right arrow keys to move the selected radius on the galactic disc.",
         "metallicityPlotCursor": "Selected Radius on Metallicity Plot",
-        "riskPlotCursor": "Selected Radius on Risk Plot"
+        "riskPlotCursor": "Selected Radius on Risk Plot",
+        "plotCursorHelpText": "Drag or use the left and right arrow keys to move the selected radius on the plot."
+      },
+      "responses": {
+        "enteredGhz": "Selected radius is now inside the galactic habitable zone.",
+        "exitedGhz": "Selected radius is now outside the galactic habitable zone."
       }
     }
   },

@@ -9,6 +9,7 @@ import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
 import { Rectangle, VBox } from "scenerystack/scenery";
 import { ResetAllButton } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
+import { Utterance } from "scenerystack/utterance-queue";
 import { FLAT_RESET_ALL_BUTTON_OPTIONS } from "../../common/HabitableZonesButtonOptions.js";
 import HabitableZonesColors from "../../HabitableZonesColors.js";
 import { SCREEN_VIEW_MARGIN } from "../../HabitableZonesConstants.js";
@@ -53,6 +54,7 @@ export class GalacticScreenView extends ScreenView {
       curveColorProperty: HabitableZonesColors.metallicityCurveColorProperty,
       valueAtRadius: metallicity,
       accessibleNameProperty: a11y.controls.metallicityPlotCursorStringProperty,
+      accessibleHelpTextProperty: a11y.controls.plotCursorHelpTextStringProperty,
     });
 
     const riskPlot = new GalacticRadiusPlotNode(model, {
@@ -60,6 +62,7 @@ export class GalacticScreenView extends ScreenView {
       curveColorProperty: HabitableZonesColors.riskCurveColorProperty,
       valueAtRadius: risk,
       accessibleNameProperty: a11y.controls.riskPlotCursorStringProperty,
+      accessibleHelpTextProperty: a11y.controls.plotCursorHelpTextStringProperty,
     });
 
     const rightColumn = new VBox({
@@ -85,6 +88,18 @@ export class GalacticScreenView extends ScreenView {
 
     this.pdomPlayAreaNode.pdomOrder = [discNode.radiusCursor, metallicityPlot.plotCursor, riskPlot.plotCursor];
     this.pdomControlAreaNode.pdomOrder = [controlPanel.radiusControl, resetAllButton];
+
+    const ghzUtterance = new Utterance();
+    const onGhzChanged = (isInside: boolean) => {
+      ghzUtterance.alert = isInside ? a11y.responses.enteredGhzStringProperty : a11y.responses.exitedGhzStringProperty;
+      this.addAccessibleContextResponse(ghzUtterance);
+    };
+    model.isInsideGhzProperty.lazyLink(onGhzChanged);
+    this.addDisposable({
+      dispose: () => {
+        model.isInsideGhzProperty.unlink(onGhzChanged);
+      },
+    });
   }
 
   public reset(): void {

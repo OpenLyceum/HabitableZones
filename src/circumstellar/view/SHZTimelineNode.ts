@@ -120,6 +120,7 @@ export class SHZTimelineNode extends Node {
     this.rateSlider = new HSlider(model.animationRateProperty, model.animationRateProperty.range, {
       trackSize: new Dimension2(90, 3),
       accessibleName: strings.rateStringProperty,
+      accessibleHelpText: a11y.controls.rateSliderHelpTextStringProperty,
     });
     const rateControl = new HBox({
       spacing: 6,
@@ -360,6 +361,7 @@ export class SHZTimelineNode extends Node {
       tagName: "div",
       focusable: true,
       accessibleName: a11y.controls.timelineCursorStringProperty,
+      accessibleHelpText: a11y.controls.timelineCursorHelpTextStringProperty,
     });
     const updateCursor = (): void => {
       const star = SHZ_STARS[model.selectedStarIndexProperty.value];

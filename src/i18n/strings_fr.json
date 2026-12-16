@@ -91,14 +91,29 @@
       "currentDetailsPattern": "L'étoile sélectionnée a une masse de {{mass}} masses solaires et un âge de {{age}}. Sa température effective est {{temperature}} kelvins. Sa zone habitable s'étend de {{hzInner}} à {{hzOuter}} unités astronomiques. La planète orbite à {{distance}} unités astronomiques et est actuellement {{status}}.",
       "controls": {
         "starSelector": "Masse de l'étoile",
+        "starSelectorHelpText": "Choisir la masse initiale de l'étoile, qui détermine sa luminosité, sa zone habitable et sa durée de vie.",
         "planetDistanceControl": "Distance de la planète",
+        "planetDistanceControlHelpText": "Ajuster la distance orbitale de la planète par rapport à l'étoile en unités astronomiques.",
         "hzModeSelector": "Mode de zone habitable",
+        "hzModeSelectorHelpText": "Basculer entre les limites optimistes et conservatrices de la zone habitable.",
         "showOrbitsCheckbox": "Afficher les orbites de référence",
         "planetDraggable": "Planète",
+        "planetDraggableHelpText": "Glisser horizontalement ou utiliser les flèches gauche et droite pour modifier la distance orbitale de la planète.",
         "timelineCursor": "Âge stellaire",
+        "timelineCursorHelpText": "Glisser ou utiliser les flèches gauche et droite pour parcourir l'âge évolutif de l'étoile.",
+        "rateSliderHelpText": "Régler la vitesse d'avancement de l'âge stellaire pendant l'animation.",
         "realSystemSelector": "Système exoplanétaire réel",
+        "realSystemSelectorHelpText": "Charger un système exoplanétaire réel prédéfini pour comparer ses planètes à la zone habitable.",
         "zoomIn": "Zoom avant sur le diagramme",
         "zoomOut": "Zoom arrière sur le diagramme"
+      },
+      "responses": {
+        "planetTooHot": "La planète est maintenant trop chaude, en deçà du bord intérieur de la zone habitable.",
+        "planetTemperate": "La planète est maintenant tempérée, dans la zone habitable.",
+        "planetTooCold": "La planète est maintenant trop froide, au-delà du bord extérieur de la zone habitable.",
+        "planetDestroyed": "La planète a été détruite par l'expansion de l'étoile.",
+        "hzModeChanged": "Limites de la zone habitable mises à jour.",
+        "realSystemChanged": "Sélection du système exoplanétaire mise à jour."
       },
       "ageBillionYearsPattern": "{{value}} milliards d'années",
       "ageMillionYearsPattern": "{{value}} millions d'années"
@@ -112,9 +127,16 @@
       "currentDetailsPattern": "Le rayon sélectionné est {{radius}} kiloparsecs du centre galactique. La métallicité est {{metallicity}}, le risque catastrophique est {{risk}} et l'habitabilité est {{habitability}}. L'emplacement est {{ghzStatus}}.",
       "controls": {
         "radiusControl": "Rayon galactocentrique",
+        "radiusControlHelpText": "Ajuster la distance au centre de la Voie lactée pour examiner la métallicité, le risque et l'habitabilité.",
         "radiusCursor": "Rayon sélectionné sur le disque galactique",
+        "radiusCursorHelpText": "Glisser ou utiliser les flèches gauche et droite pour déplacer le rayon sélectionné sur le disque galactique.",
         "metallicityPlotCursor": "Rayon sélectionné sur le graphique de métallicité",
-        "riskPlotCursor": "Rayon sélectionné sur le graphique de risque"
+        "riskPlotCursor": "Rayon sélectionné sur le graphique de risque",
+        "plotCursorHelpText": "Glisser ou utiliser les flèches gauche et droite pour déplacer le rayon sélectionné sur le graphique."
+      },
+      "responses": {
+        "enteredGhz": "Le rayon sélectionné est maintenant dans la zone habitable galactique.",
+        "exitedGhz": "Le rayon sélectionné est maintenant en dehors de la zone habitable galactique."
       }
     }
   },
