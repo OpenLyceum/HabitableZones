@@ -49,9 +49,7 @@ Each screen registers `*ScreenSummaryContent` and explicit `pdomOrder` on its `*
 
 ## Compliance carve-outs
 
-- **Hardcoded colours (physics T→RGB):** `src/circumstellar/view/blackbodyColor.ts` constructs
-  `new Color(...)` from a blackbody polynomial. That is physical colour of light, not a theme
-  colour — every themeable colour lives in `HabitableZonesColors.ts`.
+None. This sim follows the template, the compliance audit and the skill probes without approved deviations.
 
 ## Testing
 
