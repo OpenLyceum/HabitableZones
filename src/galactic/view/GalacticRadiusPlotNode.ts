@@ -99,6 +99,7 @@ export class GalacticRadiusPlotNode extends Node {
       touchArea: Shape.rectangle(-CURSOR_TOUCH_HALF_WIDTH, 0, 2 * CURSOR_TOUCH_HALF_WIDTH, PLOT_HEIGHT),
       tagName: "div",
       focusable: true,
+      focusHighlight: Shape.rectangle(-6, -4, 12, PLOT_HEIGHT + 8),
       accessibleName: options.accessibleNameProperty,
       ...(options.accessibleHelpTextProperty && { accessibleHelpText: options.accessibleHelpTextProperty }),
     });

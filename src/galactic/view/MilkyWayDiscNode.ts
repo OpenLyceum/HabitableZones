@@ -4,7 +4,9 @@
  * Top-down Milky Way disc with the galactic habitable zone annulus, a Sun
  * marker, and a draggable selected-radius ring. Model ref: MilkyWayComponent.as.
  */
+
 import { Vector2 } from "scenerystack/dot";
+import { Shape } from "scenerystack/kite";
 import { ModelViewTransform2 } from "scenerystack/phetcommon";
 import { Circle, Line, Node, RichDragListener } from "scenerystack/scenery";
 import { ShadedSphereNode } from "scenerystack/scenery-phet";
@@ -78,6 +80,7 @@ export class MilkyWayDiscNode extends Node {
       cursor: "pointer",
       tagName: "div",
       focusable: true,
+      focusHighlight: Shape.circle(0, 0, 11),
       accessibleName: a11y.controls.radiusCursorStringProperty,
       accessibleHelpText: a11y.controls.radiusCursorHelpTextStringProperty,
     });

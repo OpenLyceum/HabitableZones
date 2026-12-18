@@ -360,6 +360,7 @@ export class SHZTimelineNode extends Node {
       cursor: "ew-resize",
       tagName: "div",
       focusable: true,
+      focusHighlight: Shape.rectangle(-6, TEMP_CHART_TOP - 4, 12, STRIP_TOP + STRIP_HEIGHT - TEMP_CHART_TOP + 8),
       accessibleName: a11y.controls.timelineCursorStringProperty,
       accessibleHelpText: a11y.controls.timelineCursorHelpTextStringProperty,
     });
