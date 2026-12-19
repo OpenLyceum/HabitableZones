@@ -81,6 +81,14 @@
     },
     "valueUnitsPattern": "{{value}} {{units}}"
   },
+  "keyboardHelp": {
+    "circumstellar": "Circumstellar",
+    "galactic": "Galactic",
+    "adjustStellarAge": "Adjust stellar age",
+    "adjustStellarAgeDescription": "Left and right arrow keys move the timeline cursor to change the star's age.",
+    "adjustGalacticRadius": "Adjust galactic radius",
+    "adjustGalacticRadiusDescription": "Left and right arrow keys change the selected galactocentric radius."
+  },
   "a11y": {
     "circumstellar": {
       "screenSummary": {
@@ -142,13 +150,5 @@
   },
   "preferences": {
     "title": "Simulation"
-  },
-  "keyboardHelp": {
-    "circumstellar": "Circumstellar",
-    "galactic": "Galactic",
-    "adjustStellarAge": "Adjust stellar age",
-    "adjustStellarAgeDescription": "Left and right arrow keys move the timeline cursor to change the star's age.",
-    "adjustGalacticRadius": "Adjust galactic radius",
-    "adjustGalacticRadiusDescription": "Left and right arrow keys change the selected galactocentric radius."
   }
 }
