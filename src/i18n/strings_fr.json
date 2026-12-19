@@ -81,6 +81,14 @@
     },
     "valueUnitsPattern": "{{value}} {{units}}"
   },
+  "keyboardHelp": {
+    "circumstellar": "Circumstellaire",
+    "galactic": "Galactique",
+    "adjustStellarAge": "Ajuster l'âge stellaire",
+    "adjustStellarAgeDescription": "Les flèches gauche et droite déplacent le curseur de la chronologie pour changer l'âge de l'étoile.",
+    "adjustGalacticRadius": "Ajuster le rayon galactique",
+    "adjustGalacticRadiusDescription": "Les flèches gauche et droite changent le rayon galactocentrique sélectionné."
+  },
   "a11y": {
     "circumstellar": {
       "screenSummary": {
@@ -142,13 +150,5 @@
   },
   "preferences": {
     "title": "Simulation"
-  },
-  "keyboardHelp": {
-    "circumstellar": "Circumstellaire",
-    "galactic": "Galactique",
-    "adjustStellarAge": "Ajuster l'âge stellaire",
-    "adjustStellarAgeDescription": "Les flèches gauche et droite déplacent le curseur de la chronologie pour changer l'âge de l'étoile.",
-    "adjustGalacticRadius": "Ajuster le rayon galactique",
-    "adjustGalacticRadiusDescription": "Les flèches gauche et droite changent le rayon galactocentrique sélectionné."
   }
 }
