@@ -49,7 +49,7 @@ Each screen registers `*ScreenSummaryContent` and explicit `pdomOrder` on its `*
 
 ## Compliance carve-outs
 
-None. This sim follows the template, the compliance audit and the skill probes without approved deviations.
+- `biome.json`: excludes `src/circumstellar/model/shzStars.ts`, a 480 KB typed transcription of the NAAP stellar-evolution catalog (vendored data).
 
 ## Testing
 
