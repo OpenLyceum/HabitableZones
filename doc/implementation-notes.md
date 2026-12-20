@@ -1,8 +1,8 @@
-# Implementation Notes - Habitable Zones
+# Habitable Zones — Implementation Notes
 
 Developer-facing notes on the architecture. Educator-facing physics are in [model.md](./model.md).
 
-## Architecture Overview
+## Architecture
 
 Two independent screens, each `Screen<Model, ScreenView>`. No shared root model.
 
@@ -20,10 +20,8 @@ src/circumstellar/
     planetEvolution.ts          d_eff, Roche, tidal lock, destruction scan
     realSystems.ts              6 presets + NONE
     findStarIndexByMass.ts      nearest catalog mass for real-system lock
-    formatAge.ts                My/Gy/y display helper
   view/
-    CircumstellarScreenView.ts, SHZDiagramNode.ts, SHZTimelineNode.ts
-    CircumstellarControlPanel.ts, HRDiagramNode.ts, …
+    SHZDiagramNode, SHZTimelineNode, HRDiagramNode, CircumstellarControlPanel, GeneralSettingsPanel
 
 src/galactic/
   GalacticScreen.ts
@@ -31,14 +29,14 @@ src/galactic/
     GalacticModel.ts
     galacticHabitability.ts       parametric Z, risk, H; findGhzBounds()
   view/
-    GalacticScreenView.ts, MilkyWayDiscNode.ts, GalacticRadiusPlotNode.ts, …
+    MilkyWayDiscNode, GalacticRadiusPlotNode, GalacticControlPanel
 
 src/common/
   TimeModel.ts                    play/pause only — partial use on Circumstellar
   HabitableZonesPanel.ts, HabitableZonesButtonOptions.ts, HabitableZonesHotkeyData.ts
 
 src/HabitableZonesConstants.ts    HZ coeffs, ranges, diagram/timeline layout, playback duration
-src/preferences/                  empty preferences trio (Model, Node, side-effect query params)
+src/preferences/                  empty scaffold (no sim-specific preferences or query parameters)
 ```
 
 Data flows Model → View through AXON `Property` / `DerivedProperty` / `Multilink`.
@@ -63,7 +61,8 @@ Data flows Model → View through AXON `Property` / `DerivedProperty` / `Multili
 
 ## GalacticModel
 
-`selectedRadiusProperty` drives derived `metallicityProperty`, `riskProperty`, `habitabilityProperty`,
+`selectedRadiusProperty` drives derived `metallicityAtSelectedProperty`, `riskAtSelectedProperty`,
+`habitabilityAtSelectedProperty`,
 `isInsideGhzProperty`. GHZ bounds (`ghzInnerProperty`, `ghzOuterProperty`) computed **once at module
 load** via `findGhzBounds()` (0.05 kpc scan); throws if no band found.
 
@@ -85,24 +84,17 @@ load** via `findGhzBounds()` (0.05 kpc scan); throws if no band found.
 - **Compressed `shzStars` catalog** — regenerate via header instructions; do not hand-edit tables.
 - **Parametric galactic curves** — thresholds `METALLICITY_THRESHOLD = 0.215`, `RISK_THRESHOLD = 0.19`
   (GHZ ≈ 7.0–10.0 kpc, Sun inside).
-- **Partial `TimeModel` integration** — only `isPlayingProperty`; age math lives in `CircumstellarModel.step`.
+- **Partial `TimeModel` integration** — only `isPlayingProperty`; age math lives in `CircumstellarModel.step`,
+  so `TimeModel.timeProperty` stays at 0.
+- **Flash constants kept.** Physics constants in `planetEvolution.ts` and `HabitableZonesConstants.ts`
+  cite their `MainTimeline.as` / `SHZDiagramStar.as` lines; check them against the decompiled source
+  (`npm run decompile`, from `../Baseline/Astronomy/flash-animations/`) before "modernizing" them.
+- **Nothing is disposed.** `CircumstellarModel`, `GalacticModel` and both screen views live for the
+  sim, so they have no `dispose()`. `SHZTimelineNode` rebuilds its segment nodes whenever the planet
+  distance, star or habitable-zone mode changes; the dropped nodes use shared `ProfileColorProperty`
+  fills, whose observers are released when the nodes leave the display.
 
-## Common components
-
-- `HabitableZonesPanel`, `HabitableZonesButtonOptions`, `HabitableZonesHotkeyData`.
-
-## Disposal
-
-`CircumstellarModel`, `GalacticModel` and both screen views are created once and live as long as
-the sim, so their links and derived Properties are never unlinked and they have no `dispose()`.
-`tests/memory-leak.test.ts` covers `TimeModel` (with `idempotentDispose: true`) through
-`describeDisposalLeaks` and checks both screen models via create/drop + `forceGC` to ensure they
-hold no module-level references. The exception inside a view is `SHZTimelineNode`, which rebuilds
-its segment nodes whenever the planet distance, star or habitable-zone mode changes; the dropped
-nodes release their color listeners when they leave the display. Note that Circumstellar steps the
-star's age directly, so its `TimeModel.timeProperty` stays at 0; only `isPlayingProperty` is used.
-
-## Testing and tooling
+## Testing
 
 | File / command | Covers |
 |---|---|
@@ -110,18 +102,7 @@ star's age directly, so its `TimeModel.timeProperty` stays at 0; only `isPlaying
 | `tests/circumstellar/model/CircumstellarModel.test.ts` | Distance clamping, tidal-lock state, replay at end of track |
 | `tests/formatAge.test.ts` | Age readout |
 | `tests/TimeModel.test.ts` | Clock |
-| `tests/memory-leak.test.ts` | `TimeModel` disposal + screen-model create/drop GC regression |
-| `npm run test:fuzz` (`tests/fuzz/fuzz.spec.ts`) | Pointer and keyboard fuzz |
-| `npm run test:soak` (`tests/soak/headless.soak.ts`, `tests/soak/browser.spec.ts`) | Headless and browser Reset-All memory soaks |
-| `npm run check:architecture`, `npm run test:architecture`, `npm run check:unused` | Dependency-cruiser boundaries, Biome plugin tests, and Knip unused-code checks |
+| `tests/memory-leak.test.ts` | `TimeModel` disposal (`idempotentDispose: true`) + create/drop GC of both screen models |
 
-No unit tests exist yet for `GalacticModel` or view integration.
-
-Node >= 26 is required (`devEngines`). TypeScript scripts (`scripts/test-fuzz.ts`,
-`scripts/generate-icons.ts`, `scripts/decompile-flash.ts`) run directly with `node` using native
-type stripping rather than `tsx`.
-
-## Multi-screen
-
-Independent state — see upstream [SceneryStackTemplate `doc/multi-screen.md`](https://github.com/OpenLyceum/SceneryStackTemplate/blob/main/doc/multi-screen.md) (note: that template guide uses placeholder
-folder names; actual folders here are `src/circumstellar/` and `src/galactic/`).
+No unit tests exist yet for `GalacticModel` itself (its physics is covered by
+`galacticHabitability.test.ts`) or for view integration beyond the fuzz test.

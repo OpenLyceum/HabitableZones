@@ -1,8 +1,8 @@
-# Model - Habitable Zones
+# Habitable Zones — Model
 
-This document describes the model (the underlying physics, math, and behavior) for the simulation,
-in terms appropriate for an educator. It is the companion to
-[implementation-notes.md](./implementation-notes.md), which targets developers.
+The physics and its limits, for educators. Architecture and design decisions are in
+[implementation-notes.md](./implementation-notes.md). HabitabilityLab is the newer, Kopparapu-based
+successor; this sim stays a faithful port of the NAAP lab.
 
 ## Overview
 
@@ -31,12 +31,12 @@ favorable for rocky planets and long-term stability?"
 | Stellar mass (catalog) | M₀ | M☉ | 0.3–30 (17-star evolution catalog) |
 | Stellar age | t | Myr since ZAMS (catalog units) | 0 – star's timespan |
 | Luminosity / radius / Teff | L, R, T | L☉, R☉, K | sampled from the track |
-| Planet distance (zero-age) | d₀ | AU | ~0.01–500 |
+| Planet distance (zero-age) | d₀ | AU | 0.01–500 (default 1) |
 | Effective planet distance | d_eff | AU | scales as M₀/M(t) |
 | HZ inner / outer | d_in, d_out | AU | √(L/L☉) × coefficients |
-| Diagram zoom | — | AU scale | 25 discrete levels |
-| Animation rate | — | × | 0.1–2 (full lifetime ≈ 120 s wall-clock at 1×) |
-| Galactocentric radius | R | kiloparsecs (kpc) | 1.2–22 (Sun ≈ 8 kpc) |
+| Diagram zoom | — | AU scale | 25 discrete levels, 0.005–100 AU |
+| Animation rate | — | × | 0.1–2, default 1 (full lifetime = 120 s wall-clock at 1×) |
+| Galactocentric radius | R | kiloparsecs (kpc) | 1.2–22 (Sun 8 kpc) |
 | Metallicity / risk / habitability | — | normalized 0–1 | Galactic screen |
 
 ## Governing equations
@@ -62,12 +62,25 @@ As the star loses mass, specific angular momentum conservation in the NAAP model
 d_eff(t) = d₀ · (M₀ / M(t))
 ```
 
-**Destruction** occurs when *d_eff* falls inside a Roche-like limit from the star's instantaneous
-radius and density (with a minimum helper of 1.5 AU).
+**Destruction** occurs at the first tabulated age where *d_eff* falls inside a Roche-like limit set
+by the star's instantaneous radius R★ and mean density ρ★ (kg m⁻³):
 
-**Tidal-locking time** uses an Earth-like spin-down formula that depends strongly on distance (∝ d⁶)
-and stellar mass, evaluated at the **zero-age distance d₀** — it does **not** update as the orbit
-stretches with mass loss. Close-in planets often lock within the first timeline step.
+```
+d_destroy = R★ · max( 2.44 (ρ★ / 5500)^⅓ , 1.5 )
+```
+
+so a planet is destroyed once it is within at least 1.5 stellar radii (Flash `minPlanetDistance`).
+
+**Tidal-locking time** uses the Flash spin-down formula for an Earth-mass, Earth-radius planet
+starting with a 24 h day:
+
+```
+t_lock = 100 ω M⊕ d₀⁶ / (G M★² R⊕³)        ω = 2π / 24 h
+```
+
+It depends strongly on distance (∝ d⁶) and stellar mass (∝ M★⁻²), and is evaluated at the
+**zero-age distance d₀**; it does **not** update as the orbit stretches with mass loss. Close-in
+planets often lock within the first timeline step.
 
 ### Stellar tracks
 
@@ -80,10 +93,12 @@ final remnant. Zero-age main-sequence Sun in the catalog is dimmer/cooler than p
 
 The circumstellar timeline shows:
 
-- An **equilibrium-temperature curve** (0–100 °C clamp) at the effective distance *d_eff*.
+- An **equilibrium-temperature curve** at the effective distance *d_eff*, for a black body with no
+  albedo, T = (R★² T★⁴ / 4d²)^¼ − 273, drawn on a 0–100 °C axis (values outside are clamped).
 - A **habitability color strip** comparing *d_eff* with the HZ edges.
 - Tidal-lock and destruction markers, epoch labels, and a scrubbable age cursor; play/pause/step
-  advance age, and pressing play at the end of the track replays from age 0.
+  advance age (one step is 1/200 of the star's lifetime), and pressing play at the end of the track
+  replays from age 0.
 
 ### Real exoplanet presets
 
@@ -105,12 +120,13 @@ H(R) = Z(R) · (1 − Risk(R))
 The GHZ is the contiguous annulus where normalized metallicity ≥ **0.215** and risk ≤ **0.19** — about
 **7.0–10.0 kpc** in this reconstruction, close to the commonly cited 7–9 kpc (Lineweaver et al. 2004).
 The default Sun location at **8 kpc** is **inside** it (Z ≈ 0.31, risk ≈ 0.14, H ≈ 0.27). The combined
-score *H* peaks further in (~4.7 kpc) because the GHZ edges are separate pass/fail criteria, not a
+score *H* peaks further in (~4.6 kpc, H ≈ 0.35) because the GHZ edges are separate pass/fail criteria, not a
 cut on *H*. Habitability is shown as a numeric readout; plots show metallicity and risk only.
 
 ## Initial conditions (Circumstellar reset)
 
-Sun (1 M☉), age 0, planet at 1 AU, optimistic HZ, reference orbits on, grid off.
+Sun (1 M☉), age 0, planet at 1 AU, optimistic HZ, reference orbits on, grid off, no real system,
+animation rate 1×. The Galactic screen starts at the Sun's 8 kpc.
 
 ## Simplifications and assumptions
 
@@ -120,6 +136,9 @@ Sun (1 M☉), age 0, planet at 1 AU, optimistic HZ, reference orbits on, grid of
   markers, not full dynamical integrations.
 - Reference solar-system orbits are **circular** fixed semi-major axes (Mercury through Neptune; eight
   orbits).
+- Destruction is checked only at the tabulated track ages, and tidal drag is ignored.
+- Constants follow the Flash source (1 R☉ = 0.00465 AU on the diagram, M☉ = 1.99 × 10³⁰ kg in the
+  destruction test, 2 × 10³⁰ kg in the tidal-lock formula) rather than current nominal values.
 - Tidal-lock timeline marker is not drawn if it would sit within 4 px of the start of the 900 px
   timeline (as in Flash); the planet still reports as tidally locked once that time has passed.
 - Galactic curves are **pedagogical reconstructions**, not the original Flash plot data or a full
@@ -128,8 +147,11 @@ Sun (1 M☉), age 0, planet at 1 AU, optimistic HZ, reference orbits on, grid of
 ## References
 
 - NAAP *Habitable Zones* lab: circumstellar and galactic simulators / student guide under
-  `../Baseline/Astronomy/astroUNL/naap/`.
+  `../Baseline/Astronomy/astroUNL/naap/` (Flash sources under `../Baseline/Astronomy/flash-animations/`).
+- Hurley, Pols & Tout 2000, MNRAS 315, 543 (single-star evolution behind the tracks).
+- Lineweaver, Fenner & Gibson 2004, Science 303, 59 (galactic habitable zone, 7–9 kpc).
 - Circumstellar evolution catalog transcribed from the NAAP circumstellar habitable-zone simulator
   (`shzStars` data; Hurley, Pols & Tout 2000 stellar-type codes).
 - Galactic metallicity gradient scale consistent with published Milky Way [Fe/H] gradients (e.g. Lin
   et al. 2017); risk/habitability thresholds chosen for classroom GHZ geometry.
+- Real-system presets transcribed from the NAAP simulator, not from a current catalog.
