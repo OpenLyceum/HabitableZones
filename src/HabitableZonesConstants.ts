@@ -50,6 +50,24 @@ export const KM_PER_AU = 149597870.7;
 export const HZ_OPTIMISTIC = { inner: 0.8, outer: 1.5 };
 export const HZ_CONSERVATIVE = { inner: 0.95, outer: 1.37 };
 
+/** Habitable-zone limit sets the Circumstellar screen can show (`?hzLimits`). */
+export const HZ_MODES = ["optimistic", "conservative"] as const;
+
+/**
+ * Real-system preset ids accepted by `?system`: "none" plus every `REAL_SYSTEMS` id in
+ * circumstellar/model/realSystems.ts. Duplicated here because preferences/ may not import
+ * screen code; tests/circumstellar/model/CircumstellarModel.test.ts keeps the two in sync.
+ */
+export const REAL_SYSTEM_PRESET_IDS = [
+  "none",
+  "gliese581",
+  "55cancriA",
+  "51pegasi",
+  "hd40307",
+  "hd189733",
+  "hd93083",
+] as const;
+
 /** Allowed range for the orbiting planet's distance from its star, AU. */
 export const PLANET_DISTANCE_RANGE_AU = new Range(0.01, 500);
 
@@ -173,6 +191,8 @@ HabitableZonesNamespace.register("HabitableZonesConstants", {
   KM_PER_AU,
   HZ_OPTIMISTIC,
   HZ_CONSERVATIVE,
+  HZ_MODES,
+  REAL_SYSTEM_PRESET_IDS,
   PLANET_DISTANCE_RANGE_AU,
   GALACTIC_RADIUS_RANGE_KPC,
   SUN_GALACTOCENTRIC_KPC,

@@ -7,8 +7,10 @@
 import { enableAssert } from "scenerystack/assert";
 import { describe, expect, it } from "vitest";
 import { CircumstellarModel } from "../../../src/circumstellar/model/CircumstellarModel.js";
+import { findStarIndexByMass } from "../../../src/circumstellar/model/findStarIndexByMass.js";
+import { NONE_REAL_SYSTEM_ID, REAL_SYSTEMS } from "../../../src/circumstellar/model/realSystems.js";
 import { SHZ_STARS } from "../../../src/circumstellar/model/shzStars.js";
-import { PLANET_DISTANCE_RANGE_AU } from "../../../src/HabitableZonesConstants.js";
+import { PLANET_DISTANCE_RANGE_AU, REAL_SYSTEM_PRESET_IDS } from "../../../src/HabitableZonesConstants.js";
 
 enableAssert();
 
@@ -101,5 +103,33 @@ describe("CircumstellarModel playback", () => {
     model.ageProperty.value = model.starTimespanProperty.value / 2;
     model.timer.isPlayingProperty.value = true;
     expect(model.ageProperty.value).toBe(model.starTimespanProperty.value / 2);
+  });
+});
+
+describe("CircumstellarModel startup presets (?hzLimits, ?system)", () => {
+  it("lists every real system in the query-parameter valid values", () => {
+    expect([...REAL_SYSTEM_PRESET_IDS]).toEqual([NONE_REAL_SYSTEM_ID, ...REAL_SYSTEMS.map((system) => system.id)]);
+  });
+
+  it("starts on, and resets to, the requested HZ limits", () => {
+    const model = new CircumstellarModel({ initialHzMode: "conservative" });
+    expect(model.hzModeProperty.value).toBe("conservative");
+    model.hzModeProperty.value = "optimistic";
+    model.reset();
+    expect(model.hzModeProperty.value).toBe("conservative");
+  });
+
+  it("starts on, and resets to, the requested real system with its star applied", () => {
+    const model = new CircumstellarModel({ initialRealSystemId: "gliese581" });
+    const gliese581StarIndex = findStarIndexByMass(0.31);
+    expect(model.selectedRealSystemIdProperty.value).toBe("gliese581");
+    expect(model.selectedStarIndexProperty.value).toBe(gliese581StarIndex);
+    const startDistance = model.planetDistanceProperty.value;
+
+    model.planetDistanceProperty.value = 2;
+    model.reset();
+    expect(model.selectedRealSystemIdProperty.value).toBe("gliese581");
+    expect(model.selectedStarIndexProperty.value).toBe(gliese581StarIndex);
+    expect(model.planetDistanceProperty.value).toBe(startDistance);
   });
 });

@@ -22,7 +22,7 @@ Shared code uses the `HabitableZones` prefix; per-screen code uses `Circumstella
 | Animation | `src/common/TimeModel.ts` (partial use on Circumstellar) |
 | Colors / constants | `src/HabitableZonesColors.ts`, `src/HabitableZonesConstants.ts` |
 | Strings | `src/i18n/StringManager.ts` |
-| Preferences | `src/preferences/` (empty scaffold + query params) |
+| Preferences | `src/preferences/`: query params `hzLimits`, `system` (startup presets for Circumstellar; see `doc/implementation-notes.md`); preferences model/node empty |
 | Entry | `src/main.ts` |
 
 ## Model
@@ -67,7 +67,7 @@ Each screen registers `*ScreenSummaryContent` and explicit `pdomOrder` on its `*
 | `galacticHabitability.test.ts` | Metallicity, risk, habitability, GHZ bounds (Sun inside ~7–10 kpc) |
 | `TimeModel.test.ts` | Play/pause elapsed time |
 | `formatAge.test.ts` | Age readout in My / Gy |
-| `circumstellar/model/CircumstellarModel.test.ts` | Planet-distance and age-range clamping across star switches, scrubbing and reset; tidal-lock state; replay at end of track |
+| `circumstellar/model/CircumstellarModel.test.ts` | Planet-distance and age-range clamping across star switches, scrubbing and reset; tidal-lock state; replay at end of track; `?hzLimits` / `?system` startup presets and their reset |
 | `memory-leak.test.ts` | Dispose regression (`TimeModel`; the screen models live for the whole sim) |
 
   Duration is 30s by default; override with `npm run test:fuzz -- 90` or `FUZZ_DURATION=90`.

@@ -14,6 +14,8 @@ import { Screen } from "scenerystack/sim";
 import type { Tandem } from "scenerystack/tandem";
 import { createCircumstellarIcon } from "../common/HabitableZonesScreenIcons.js";
 import HabitableZonesColors from "../HabitableZonesColors.js";
+import { HZ_MODES, REAL_SYSTEM_PRESET_IDS } from "../HabitableZonesConstants.js";
+import habitableZonesQueryParameters from "../preferences/habitableZonesQueryParameters.js";
 import { CircumstellarModel } from "./model/CircumstellarModel.js";
 import { CircumstellarKeyboardHelpContent } from "./view/CircumstellarKeyboardHelpContent.js";
 import { CircumstellarScreenView } from "./view/CircumstellarScreenView.js";
@@ -25,7 +27,11 @@ export class CircumstellarScreen extends Screen<CircumstellarModel, Circumstella
   public constructor(options: CircumstellarScreenOptions) {
     super(
       // Model factory — called once when the screen is first shown
-      () => new CircumstellarModel(),
+      () =>
+        new CircumstellarModel({
+          initialHzMode: HZ_MODES.find((mode) => mode === habitableZonesQueryParameters.hzLimits),
+          initialRealSystemId: REAL_SYSTEM_PRESET_IDS.find((id) => id === habitableZonesQueryParameters.system),
+        }),
       // View factory — receives the model instance
       (model) =>
         new CircumstellarScreenView(model, {

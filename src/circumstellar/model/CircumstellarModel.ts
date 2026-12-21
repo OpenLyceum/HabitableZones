@@ -19,6 +19,7 @@ import { TimeModel } from "../../common/TimeModel.js";
 import {
   FULL_STAR_EVOLUTION_PLAYBACK_SECONDS,
   HZ_CONSERVATIVE,
+  HZ_MODES,
   HZ_OPTIMISTIC,
   PLANET_DISTANCE_RANGE_AU,
   SHZ_DIAGRAM_DEFAULT_ZOOM_LEVEL,
@@ -37,12 +38,19 @@ import { luminosity, radiusSolar, sampleStar, temperatureK } from "./StarEvoluti
 import type { StarRecord } from "./shzStars.js";
 import { SHZ_STARS } from "./shzStars.js";
 
-export type HzMode = "optimistic" | "conservative";
+export type HzMode = (typeof HZ_MODES)[number];
 export type PlanetStatus = "tooHot" | "temperate" | "tooCold";
 
 export type RealSystemId = typeof NONE_REAL_SYSTEM_ID | (typeof REAL_SYSTEMS)[number]["id"];
 
 const REAL_SYSTEM_IDS = [NONE_REAL_SYSTEM_ID, ...REAL_SYSTEMS.map((system) => system.id)] as const;
+
+export type CircumstellarModelOptions = {
+  /** HZ limits selected at startup and restored by reset(). */
+  initialHzMode?: HzMode | undefined;
+  /** Real-system preset selected at startup and restored by reset(). */
+  initialRealSystemId?: RealSystemId | undefined;
+};
 
 function getStar(index: number): StarRecord {
   const star = SHZ_STARS[index];
@@ -156,7 +164,7 @@ export class CircumstellarModel implements TModel {
   /** Discrete pericenter distances (AU) when a real system is selected. */
   public readonly realSystemPlanetDistancesProperty: TReadOnlyProperty<readonly number[]>;
 
-  public constructor() {
+  public constructor(options: CircumstellarModelOptions = {}) {
     this.timer = new TimeModel();
 
     this.selectedStarIndexProperty = new NumberProperty(findSunStarIndex(), {
@@ -174,8 +182,8 @@ export class CircumstellarModel implements TModel {
       units: "AU",
     });
 
-    this.hzModeProperty = new StringUnionProperty<HzMode>("optimistic", {
-      validValues: ["optimistic", "conservative"],
+    this.hzModeProperty = new StringUnionProperty<HzMode>(options.initialHzMode ?? "optimistic", {
+      validValues: [...HZ_MODES],
     });
 
     this.showReferenceOrbitsProperty = new BooleanProperty(true);
@@ -186,9 +194,12 @@ export class CircumstellarModel implements TModel {
       range: new Range(0.1, 2),
     });
 
-    this.selectedRealSystemIdProperty = new StringUnionProperty<RealSystemId>(NONE_REAL_SYSTEM_ID, {
-      validValues: [...REAL_SYSTEM_IDS],
-    });
+    this.selectedRealSystemIdProperty = new StringUnionProperty<RealSystemId>(
+      options.initialRealSystemId ?? NONE_REAL_SYSTEM_ID,
+      {
+        validValues: [...REAL_SYSTEM_IDS],
+      },
+    );
 
     this.diagramZoomLevelProperty = new NumberProperty(SHZ_DIAGRAM_DEFAULT_ZOOM_LEVEL, {
       numberType: "Integer",
@@ -381,6 +392,9 @@ export class CircumstellarModel implements TModel {
     this.showReferenceOrbitsProperty.reset();
     this.showGridProperty.reset();
     this.animationRateProperty.reset();
+    // Pass through "none" so a startup preset (?system) re-applies its star and planet
+    // even when the selection itself never changed.
+    this.selectedRealSystemIdProperty.value = NONE_REAL_SYSTEM_ID;
     this.selectedRealSystemIdProperty.reset();
     this.diagramZoomLevelProperty.reset();
   }
