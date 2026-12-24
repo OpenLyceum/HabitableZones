@@ -14,10 +14,10 @@ import { StringManager } from "../../i18n/StringManager.js";
 import type { CircumstellarModel } from "../model/CircumstellarModel.js";
 import { formatAgeMyr } from "../model/formatAge.js";
 import { SHZ_STARS } from "../model/shzStars.js";
+import { formatDistanceAU } from "./formatReadouts.js";
 
 export class CircumstellarScreenSummaryContent extends ScreenSummaryContent {
   public constructor(model: CircumstellarModel) {
-    const strings = StringManager.getInstance().getCircumstellarStrings();
     const a11y = StringManager.getInstance().getCircumstellarA11yStrings();
 
     // Model ages are in Myr (SHZ catalog units).
@@ -31,26 +31,26 @@ export class CircumstellarScreenSummaryContent extends ScreenSummaryContent {
         model.planetStatusProperty,
         model.isPlanetDestroyedProperty,
         model.isPlanetTidallyLockedProperty,
-        strings.status.tooHotStringProperty,
-        strings.status.temperateStringProperty,
-        strings.status.tooColdStringProperty,
-        strings.status.destroyedStringProperty,
-        strings.status.tidallyLockedStringProperty,
+        a11y.status.tooHotStringProperty,
+        a11y.status.temperateStringProperty,
+        a11y.status.tooColdStringProperty,
+        a11y.status.destroyedStringProperty,
+        a11y.status.tidallyLockedPatternStringProperty,
       ],
-      (status, destroyed, locked, tooHot, temperate, tooCold, destroyedLabel, lockedLabel) => {
+      (status, destroyed, locked, tooHot, temperate, tooCold, destroyedLabel, lockedPattern) => {
         if (destroyed) {
           return destroyedLabel;
         }
-        if (locked) {
-          return lockedLabel;
-        }
-        return status === "tooHot" ? tooHot : status === "tooCold" ? tooCold : temperate;
+        const statusLabel = status === "tooHot" ? tooHot : status === "tooCold" ? tooCold : temperate;
+        return locked ? StringUtils.fillIn(lockedPattern, { status: statusLabel }) : statusLabel;
       },
     );
 
     const currentDetailsProperty = new DerivedProperty(
       [
         a11y.currentDetailsPatternStringProperty,
+        a11y.currentDetailsBlackHolePatternStringProperty,
+        model.isBlackHoleProperty,
         model.selectedStarIndexProperty,
         ageLabelProperty,
         model.temperatureProperty,
@@ -59,16 +59,27 @@ export class CircumstellarScreenSummaryContent extends ScreenSummaryContent {
         model.effectivePlanetDistanceProperty,
         statusLabelProperty,
       ],
-      (pattern, starIndex, ageLabel, temperature, hzInner, hzOuter, distance, statusLabel) => {
+      (
+        starPattern,
+        blackHolePattern,
+        isBlackHole,
+        starIndex,
+        ageLabel,
+        temperature,
+        hzInner,
+        hzOuter,
+        distance,
+        statusLabel,
+      ) => {
         const star = SHZ_STARS[starIndex];
         const mass = star === undefined ? 0 : star.mass;
-        return StringUtils.fillIn(pattern, {
+        return StringUtils.fillIn(isBlackHole ? blackHolePattern : starPattern, {
           mass: toFixed(mass, 1),
           age: ageLabel,
           temperature: toFixed(temperature, 0),
-          hzInner: toFixed(hzInner, 2),
-          hzOuter: toFixed(hzOuter, 2),
-          distance: toFixed(distance, 2),
+          hzInner: formatDistanceAU(hzInner),
+          hzOuter: formatDistanceAU(hzOuter),
+          distance: formatDistanceAU(distance),
           status: statusLabel,
         });
       },

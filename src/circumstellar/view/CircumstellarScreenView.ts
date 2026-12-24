@@ -107,7 +107,8 @@ export class CircumstellarScreenView extends ScreenView {
       generalSettingsPanel.showGridCheckbox,
       generalSettingsPanel.showOrbitsCheckbox,
       controlPanel.realSystemComboBox,
-      controlPanel.starComboBox,
+      controlPanel.realSystemPlanetButtons,
+      controlPanel.starMassControl,
       controlPanel.planetDistanceControl,
       controlPanel.zoomInButton,
       controlPanel.zoomOutButton,
@@ -134,6 +135,13 @@ export class CircumstellarScreenView extends ScreenView {
         this.addAccessibleContextResponse(statusUtterance);
       },
     );
+    const lockedUtterance = new Utterance({ alert: a11y.responses.planetTidallyLockedStringProperty });
+    const onTidallyLockedChanged = (locked: boolean) => {
+      if (locked && !model.isPlanetDestroyedProperty.value) {
+        this.addAccessibleContextResponse(lockedUtterance);
+      }
+    };
+    model.isPlanetTidallyLockedProperty.lazyLink(onTidallyLockedChanged);
     const hzModeUtterance = new Utterance({ alert: a11y.responses.hzModeChangedStringProperty });
     const onHzModeChanged = () => this.addAccessibleContextResponse(hzModeUtterance);
     model.hzModeProperty.lazyLink(onHzModeChanged);
@@ -142,6 +150,7 @@ export class CircumstellarScreenView extends ScreenView {
     model.selectedRealSystemIdProperty.lazyLink(onRealSystemChanged);
     this.addDisposable(statusMultilink, {
       dispose: () => {
+        model.isPlanetTidallyLockedProperty.unlink(onTidallyLockedChanged);
         model.hzModeProperty.unlink(onHzModeChanged);
         model.selectedRealSystemIdProperty.unlink(onRealSystemChanged);
       },

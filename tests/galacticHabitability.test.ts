@@ -63,7 +63,9 @@ describe("galacticHabitability", () => {
       return;
     }
     expect(bounds.inner).toBeCloseTo(7, 0);
-    expect(bounds.outer).toBeCloseTo(10, 0);
+    expect(bounds.inner).toBeLessThanOrEqual(7);
+    expect(bounds.outer).toBeCloseTo(10, 2);
+    expect(bounds.outer).toBeGreaterThanOrEqual(10);
     expect(SUN_GALACTOCENTRIC_KPC).toBeGreaterThan(bounds.inner);
     expect(SUN_GALACTOCENTRIC_KPC).toBeLessThan(bounds.outer);
   });

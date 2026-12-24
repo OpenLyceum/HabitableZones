@@ -93,9 +93,11 @@ final remnant. Zero-age main-sequence Sun in the catalog is dimmer/cooler than p
 
 The circumstellar timeline shows:
 
-- An **equilibrium-temperature curve** at the effective distance *d_eff*, for a black body with no
-  albedo, T = (R★² T★⁴ / 4d²)^¼ − 273, drawn on a 0–100 °C axis (values outside are clamped).
-- A **habitability color strip** comparing *d_eff* with the HZ edges.
+- A **position curve**: where *d_eff* lies between the HZ edges of the chosen mode, on a log-distance
+  scale, ln(d_out / d_eff) / ln(d_out / d_in). The top line ("too hot") is the inner edge and the
+  bottom line ("too cold") the outer edge; the curve shows only while the planet is in the zone.
+- A **habitability color strip** comparing *d_eff* with the same edges. Status changes are located
+  between the tabulated ages, so the strip, the curve and the status readout agree.
 - Tidal-lock and destruction markers, epoch labels, and a scrubbable age cursor; play/pause/step
   advance age (one step is 1/200 of the star's lifetime), and pressing play at the end of the track
   replays from age 0.
@@ -105,7 +107,14 @@ The circumstellar timeline shows:
 Six systems: Gliese 581, 55 Cancri A, 51 Pegasi, HD 40307, HD 189733, HD 93083. Selecting a preset
 locks star mass to the nearest catalog entry, places the primary draggable planet at the **first**
 planet's **pericenter** *a(1−e)*, and draws every preset planet's elliptical orbit (star at a focus,
-pericenter toward the draggable planet) with a marker at its pericenter.
+pericenter toward the draggable planet) with a marker at its pericenter. Buttons move the draggable
+planet to any of the system's planets.
+
+The values are NAAP's, with one correction: the Flash source puts HD 40307 b at 0.47 AU, a misplaced
+decimal. It orbits in 4.3 days at **0.047 AU** (NASA Exoplanet Archive: 0.0468 AU). Two others are
+kept but dated. **Gliese 581 d** is no longer listed in the archive because its signal is disputed;
+the student guide asks about it. **55 Cancri e** is at 0.038 AU, from an early 2.8-day period; the
+archive gives 0.0154 AU (0.74 days). Both values are far inside the habitable zone.
 
 ### Galactic habitability (reconstructed)
 
@@ -117,7 +126,7 @@ exponentially with radius (e-folding scale 3.5 kpc from inner edge). Combined ha
 H(R) = Z(R) · (1 − Risk(R))
 ```
 
-The GHZ is the contiguous annulus where normalized metallicity ≥ **0.215** and risk ≤ **0.19** — about
+The GHZ is the contiguous annulus where normalized metallicity ≥ **0.2146** and risk ≤ **0.19** — about
 **7.0–10.0 kpc** in this reconstruction, close to the commonly cited 7–9 kpc (Lineweaver et al. 2004).
 The default Sun location at **8 kpc** is **inside** it (Z ≈ 0.31, risk ≈ 0.14, H ≈ 0.27). The combined
 score *H* peaks further in (~4.6 kpc, H ≈ 0.35) because the GHZ edges are separate pass/fail criteria, not a
@@ -136,6 +145,10 @@ animation rate 1×. The Galactic screen starts at the Sun's 8 kpc.
   markers, not full dynamical integrations.
 - Reference solar-system orbits are **circular** fixed semi-major axes (Mercury through Neptune; eight
   orbits).
+- The orbit keeps stretching as M₀/M through a supernova, up to about 9 times wider for 15 M☉. A sudden
+  loss of more than half the star's mass would normally unbind the planet instead.
+- Choosing another star sets the age to 0, since lifetimes run from 7 My to 490 Gy.
+- The catalog's black-hole luminosity and temperature are placeholders, so the readouts hide them.
 - Destruction is checked only at the tabulated track ages, and tidal drag is ignored.
 - Constants follow the Flash source (1 R☉ = 0.00465 AU on the diagram, M☉ = 1.99 × 10³⁰ kg in the
   destruction test, 2 × 10³⁰ kg in the tidal-lock formula) rather than current nominal values.
@@ -154,4 +167,5 @@ animation rate 1×. The Galactic screen starts at the Sun's 8 kpc.
   (`shzStars` data; Hurley, Pols & Tout 2000 stellar-type codes).
 - Galactic metallicity gradient scale consistent with published Milky Way [Fe/H] gradients (e.g. Lin
   et al. 2017); risk/habitability thresholds chosen for classroom GHZ geometry.
-- Real-system presets transcribed from the NAAP simulator, not from a current catalog.
+- Real-system presets transcribed from the NAAP simulator, not from a current catalog, except HD 40307 b (NASA Exoplanet
+  Archive, checked 2026-12-24).

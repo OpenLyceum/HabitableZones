@@ -15,8 +15,10 @@
     "hrDiagramTitle": "Diagrama H-R",
     "hrDiagramTemperatureAxis": "Temperatura (K)",
     "hrDiagramLuminosityAxis": "Luminosidad (L☉)",
+    "hrDiagramOffChart": "fuera del diagrama",
     "realSystemLabel": "Sistema exoplanetario real",
     "realSystemNone": "(ninguno seleccionado)",
+    "realSystemPlanets": "Mover el planeta a la órbita de",
     "diagramZoom": "Zoom del diagrama",
     "zoomIn": "Acercar",
     "zoomOut": "Alejar",
@@ -46,7 +48,7 @@
       "temperate": "Templado",
       "tooCold": "Demasiado frío",
       "destroyed": "Destruido",
-      "tidallyLocked": "Acoplado por mareas"
+      "tidallyLockedPattern": "{{status}}, acoplado por mareas"
     },
     "scaleBarPattern": "{{value}} UA",
     "referenceOrbits": {
@@ -82,7 +84,7 @@
     "valueUnitsPattern": "{{value}} {{units}}"
   },
   "keyboardHelp": {
-    "circumstellar": "Circumestelar",
+    "circumstellar": "Circunestelar",
     "galactic": "Galáctico",
     "adjustStellarAge": "Ajustar la edad estelar",
     "adjustStellarAgeDescription": "Las flechas izquierda y derecha mueven el cursor de la línea de tiempo para cambiar la edad de la estrella.",
@@ -97,6 +99,14 @@
         "interactionHint": "Ajusta la estrella y la órbita para ver cómo cambia la zona habitable circunestelar."
       },
       "currentDetailsPattern": "La estrella seleccionada tiene una masa de {{mass}} masas solares y una edad de {{age}}. Su temperatura efectiva es {{temperature}} kelvin. Su zona habitable abarca de {{hzInner}} a {{hzOuter}} unidades astronómicas. El planeta orbita a {{distance}} unidades astronómicas y actualmente está {{status}}.",
+      "currentDetailsBlackHolePattern": "La estrella seleccionada tenía una masa inicial de {{mass}} masas solares y tiene una edad de {{age}}. Se ha convertido en un agujero negro, que no emite luz ni tiene zona habitable. El planeta orbita a {{distance}} unidades astronómicas y actualmente está {{status}}.",
+      "status": {
+        "tooHot": "demasiado caliente",
+        "temperate": "templado",
+        "tooCold": "demasiado frío",
+        "destroyed": "destruido",
+        "tidallyLockedPattern": "{{status}} y acoplado por mareas"
+      },
       "controls": {
         "starSelector": "Masa estelar",
         "starSelectorHelpText": "Elegir la masa inicial de la estrella, que determina su luminosidad, su zona habitable y su vida útil.",
@@ -112,6 +122,7 @@
         "rateSliderHelpText": "Ajustar la rapidez con que avanza la edad estelar durante la animación.",
         "realSystemSelector": "Sistema exoplanetario real",
         "realSystemSelectorHelpText": "Cargar un sistema exoplanetario real predefinido para comparar sus planetas con la zona habitable.",
+        "realSystemPlanetPattern": "Mover el planeta a la órbita del planeta {{planet}}",
         "zoomIn": "Acercar diagrama",
         "zoomOut": "Alejar diagrama"
       },
@@ -120,6 +131,7 @@
         "planetTemperate": "El planeta está ahora templado, dentro de la zona habitable.",
         "planetTooCold": "El planeta está ahora demasiado frío, más allá del borde exterior de la zona habitable.",
         "planetDestroyed": "El planeta ha sido destruido por la expansión de la estrella.",
+        "planetTidallyLocked": "El planeta está ahora acoplado por mareas a su estrella.",
         "hzModeChanged": "Límites de la zona habitable actualizados.",
         "realSystemChanged": "Selección del sistema exoplanetario actualizada."
       },
@@ -129,10 +141,14 @@
     "galactic": {
       "screenSummary": {
         "playArea": "El área de juego muestra la galaxia de la Vía Láctea y la banda que forma su zona habitable galáctica.",
-        "controlArea": "El área de control tiene controles para los factores que rigen la habitabilidad galáctica, además de un botón Restablecer todo que devuelve la pantalla a su estado inicial.",
-        "interactionHint": "Ajusta los factores para ver cómo cambia la zona habitable galáctica."
+        "controlArea": "El área de control tiene un control para la distancia al centro galáctico, con lecturas de la metalicidad, el riesgo catastrófico y la habitabilidad a esa distancia, además de un botón Restablecer todo que devuelve la pantalla a su estado inicial.",
+        "interactionHint": "Elige una distancia al centro galáctico para leer allí la metalicidad, el riesgo y la habitabilidad."
       },
       "currentDetailsPattern": "El radio seleccionado es {{radius}} kiloparsecs del centro galáctico. La metalicidad es {{metallicity}}, el riesgo catastrófico es {{risk}} y la habitabilidad es {{habitability}}. La ubicación está {{ghzStatus}}.",
+      "ghzStatus": {
+        "inside": "dentro de la zona habitable galáctica",
+        "outside": "fuera de la zona habitable galáctica"
+      },
       "controls": {
         "radiusControl": "Radio galactocéntrico",
         "radiusControlHelpText": "Ajustar la distancia desde el centro de la Vía Láctea para observar la metalicidad, el riesgo y la habitabilidad.",

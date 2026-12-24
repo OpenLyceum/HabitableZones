@@ -16,7 +16,7 @@ Shared code uses the `HabitableZones` prefix; per-screen code uses `Circumstella
 | Area | Location |
 |---|---|
 | Screens | `src/circumstellar/CircumstellarScreen.ts`, `src/galactic/GalacticScreen.ts` |
-| Circumstellar model | `circumstellar/model/CircumstellarModel.ts`, `StarEvolution.ts`, `shzStars.ts`, `planetEvolution.ts`, `realSystems.ts` |
+| Circumstellar model | `circumstellar/model/CircumstellarModel.ts`, `StarEvolution.ts`, `shzStars.ts`, `planetEvolution.ts`, `habitabilityTimeline.ts`, `realSystems.ts` |
 | Galactic model | `galactic/model/GalacticModel.ts`, `galacticHabitability.ts` |
 | Shared UI | `src/common/HabitableZonesPanel.ts`, `HabitableZonesButtonOptions.ts`, `HabitableZonesHotkeyData.ts` |
 | Animation | `src/common/TimeModel.ts` (partial use on Circumstellar) |
@@ -38,6 +38,7 @@ Two **independent** screen models — no shared root state.
 
 - HZ scaling uses **`√(L/L☉)`** with optimistic coefficients (0.8 / 1.5 AU for a solar twin) or conservative (0.95 / 1.37).
 - **Tidal-locking time** is evaluated at the **zero-age distance *d₀*** — it does not update as the orbit stretches with stellar mass loss.
+- Never hide `planetNode` when the planet is destroyed; fade its artwork. Hiding it mid-drag breaks all input.
 - The 4 px **tidal-lock marker** rule is view-only (`SHZTimelineNode`); never apply it to `timePlanetTidallyLockedProperty`, or close-in planets stop reporting as locked.
 - Galactic radial curves are a **parametric reconstruction** of NAAP pedagogy, not a byte-for-byte port of unpublished Flash formulae.
 - Full stellar lifetime ≈ **120 s wall-clock** at 1× animation on Circumstellar.
@@ -68,6 +69,11 @@ Each screen registers `*ScreenSummaryContent` and explicit `pdomOrder` on its `*
 | `TimeModel.test.ts` | Play/pause elapsed time |
 | `formatAge.test.ts` | Age readout in My / Gy |
 | `circumstellar/model/CircumstellarModel.test.ts` | Planet-distance and age-range clamping across star switches, scrubbing and reset; tidal-lock state; replay at end of track; `?hzLimits` / `?system` startup presets and their reset |
+| `circumstellar/model/habitabilityTimeline.test.ts` | Timeline curve and strip agree with `planetStatusProperty` |
+| `circumstellar/model/realSystems.test.ts` | Preset distances against published values |
+| `circumstellar/view/*.test.ts` | Diagram label positions, log distance control, readout formats |
+| `galactic/model/GalacticModel.test.ts` | Zone edges and reset |
+| `browser/circumstellar.spec.ts` | Planet destruction by keyboard and mouse, star and distance sliders (`npm run test:browser`) |
 | `memory-leak.test.ts` | Dispose regression (`TimeModel`; the screen models live for the whole sim) |
 
   Duration is 30s by default; override with `npm run test:fuzz -- 90` or `FUZZ_DURATION=90`.

@@ -17,6 +17,7 @@ src/circumstellar/
     CircumstellarModel.ts       coordinator + classifyPlanetDistance()
     StarEvolution.ts            sampleStar, luminosity, temperatureK, radiusSolar
     shzStars.ts                 SHZ_STARS catalog (17 masses; compressed tables)
+    habitabilityTimeline.ts     position curve + status intervals over the star's life
     planetEvolution.ts          d_eff, Roche, tidal lock, destruction scan
     realSystems.ts              6 presets + NONE
     findStarIndexByMass.ts      nearest catalog mass for real-system lock
@@ -77,16 +78,21 @@ Example: `?system=gliese581&hzLimits=conservative`.
 `selectedRadiusProperty` drives derived `metallicityAtSelectedProperty`, `riskAtSelectedProperty`,
 `habitabilityAtSelectedProperty`,
 `isInsideGhzProperty`. GHZ bounds (`ghzInnerProperty`, `ghzOuterProperty`) computed **once at module
-load** via `findGhzBounds()` (0.05 kpc scan); throws if no band found.
+load** via `findGhzBounds()` (0.05 kpc scan, then bisection); throws if no band found.
 
 `step()` is a no-op.
 
 ## View ↔ model contracts (physics-relevant)
 
-- **`SHZTimelineNode`**: temperature curve and habitability strip both use *d_eff*. One `Multilink`
+- **`SHZTimelineNode`**: position curve and habitability strip both come from `habitabilityTimeline.ts`. One `Multilink`
   over star, d₀ and HZ mode rebuilds the curve, strip, ticks and event markers (tidal lock +
   destruction); it reads the model's derived event times, which are already current because the model
   registered them first.
+- **Orbital Radius control**: moves `createLogDistanceProperty()`, a log₁₀ copy of
+  `displayPlanetDistanceProperty` (steps of 0.005 decades, 0.001 with Shift).
+- **Star-mass control**: a slider over the catalog index, so it snaps to masses that have a track.
+- **`planetNode` stays visible when destroyed**: only its artwork fades. Hiding the node would drop
+  keyboard focus and interrupt the drag that destroyed the planet.
 - **`SHZDiagramNode`**: status colors, elliptical real-system orbit overlays (pericenter on +x),
   blackbody star color.
 
@@ -95,7 +101,7 @@ load** via `findGhzBounds()` (0.05 kpc scan); throws if no band found.
 - **Dual distance Properties** with guards — UI shows stretched orbit while preserving zero-age *d₀* for
   some formulas.
 - **Compressed `shzStars` catalog** — regenerate via header instructions; do not hand-edit tables.
-- **Parametric galactic curves** — thresholds `METALLICITY_THRESHOLD = 0.215`, `RISK_THRESHOLD = 0.19`
+- **Parametric galactic curves** — thresholds `METALLICITY_THRESHOLD = 0.2146`, `RISK_THRESHOLD = 0.19`
   (GHZ ≈ 7.0–10.0 kpc, Sun inside).
 - **Partial `TimeModel` integration** — only `isPlayingProperty`; age math lives in `CircumstellarModel.step`,
   so `TimeModel.timeProperty` stays at 0.
@@ -103,7 +109,7 @@ load** via `findGhzBounds()` (0.05 kpc scan); throws if no band found.
   cite their `MainTimeline.as` / `SHZDiagramStar.as` lines; check them against the decompiled source
   (`npm run decompile`, from `../Baseline/Astronomy/flash-animations/`) before "modernizing" them.
 - **Nothing is disposed.** `CircumstellarModel`, `GalacticModel` and both screen views live for the
-  sim, so they have no `dispose()`. `SHZTimelineNode` rebuilds its segment nodes whenever the planet
+  sim, so they have no `dispose()`. `SHZTimelineNode` rebuilds its strip and tick nodes whenever the planet
   distance, star or habitable-zone mode changes; the dropped nodes use shared `ProfileColorProperty`
   fills, whose observers are released when the nodes leave the display.
 
@@ -112,10 +118,12 @@ load** via `findGhzBounds()` (0.05 kpc scan); throws if no band found.
 | File / command | Covers |
 |---|---|
 | `tests/StarEvolution.test.ts`, `tests/planetEvolution.test.ts`, `tests/galacticHabitability.test.ts` | Core physics |
-| `tests/circumstellar/model/CircumstellarModel.test.ts` | Distance clamping, tidal-lock state, replay at end of track |
+| `tests/circumstellar/model/CircumstellarModel.test.ts` | Distance clamping, tidal-lock state, star changes, preset planets, replay at end of track |
+| `tests/circumstellar/model/habitabilityTimeline.test.ts`, `realSystems.test.ts` | Curve and strip against `planetStatusProperty`; presets against published distances |
+| `tests/circumstellar/view/` | Label positions, log distance control, readout formats |
+| `tests/galactic/model/GalacticModel.test.ts` | Zone edges and reset |
+| `npm run test:browser` | Destroying the planet by keyboard and mouse, star slider, Orbital Radius steps |
 | `tests/formatAge.test.ts` | Age readout |
 | `tests/TimeModel.test.ts` | Clock |
 | `tests/memory-leak.test.ts` | `TimeModel` disposal (`idempotentDispose: true`) + create/drop GC of both screen models |
 
-No unit tests exist yet for `GalacticModel` itself (its physics is covered by
-`galacticHabitability.test.ts`) or for view integration beyond the fuzz test.

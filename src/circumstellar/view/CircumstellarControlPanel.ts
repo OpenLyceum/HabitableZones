@@ -5,11 +5,11 @@
  * layout: real-system preset, star selector, planet distance, diagram zoom,
  * habitable-zone mode, a live star-properties readout, and a status readout.
  */
-import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
-import { toFixed } from "scenerystack/dot";
+import { DerivedProperty, PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
+import { Range } from "scenerystack/dot";
 import { combineOptions } from "scenerystack/phet-core";
 import { StringUtils } from "scenerystack/phetcommon";
-import { HBox, type Node, Text, VBox } from "scenerystack/scenery";
+import { HBox, Node, RichText, Text, VBox } from "scenerystack/scenery";
 import { NumberControl, PhetFont } from "scenerystack/scenery-phet";
 import type { ComboBoxItem, RectangularRadioButtonGroupItem } from "scenerystack/sun";
 import { ComboBox, RectangularPushButton, RectangularRadioButtonGroup } from "scenerystack/sun";
@@ -26,17 +26,31 @@ import type { CircumstellarModel, HzMode, RealSystemId } from "../model/Circumst
 import { planetDisplayDistanceEnvelopeAU } from "../model/planetEvolution.js";
 import { NONE_REAL_SYSTEM_ID, REAL_SYSTEMS } from "../model/realSystems.js";
 import { SHZ_STARS } from "../model/shzStars.js";
+import { createLogDistanceProperty } from "./createLogDistanceProperty.js";
+import { formatDistanceAU, formatSmallNumber } from "./formatReadouts.js";
 
 const TITLE_FONT = new PhetFont({ size: 14, weight: "bold" });
 const LABEL_FONT = new PhetFont(12);
 const READOUT_FONT = new PhetFont(12);
 const READOUT_LABEL_FONT = new PhetFont({ size: 12, style: "italic" });
 const STATUS_FONT = new PhetFont({ size: 14, weight: "bold" });
+/** The status wraps, so a longer one does not resize the panel. */
+const STATUS_LINE_WRAP = 145;
+
+// Steps of the Orbital Radius control, decades of distance: about 1%, and 0.2% with Shift.
+const LOG_DISTANCE_STEP = 0.005;
+const LOG_DISTANCE_SHIFT_STEP = 0.001;
+const LOG_DISTANCE_PAGE_STEP = 0.1;
+
+/** Catalog stars that Page Up / Page Down moves by. */
+const STAR_PAGE_STEP = 4;
 
 export class CircumstellarControlPanel extends HabitableZonesPanel {
   public readonly realSystemComboBox: ComboBox<RealSystemId>;
-  public readonly starComboBox: ComboBox<number>;
+  public readonly starMassControl: NumberControl;
   public readonly planetDistanceControl: NumberControl;
+  /** One row of planet buttons per real system; only the selected system's row is visible. */
+  public readonly realSystemPlanetButtons: Node;
   public readonly hzModeRadioButtonGroup: RectangularRadioButtonGroup<HzMode>;
   public readonly zoomInButton: RectangularPushButton;
   public readonly zoomOutButton: RectangularPushButton;
@@ -69,46 +83,98 @@ export class CircumstellarControlPanel extends HabitableZonesPanel {
       accessibleHelpText: a11y.controls.realSystemSelectorHelpTextStringProperty,
     });
 
-    const starItems: ComboBoxItem<number>[] = SHZ_STARS.map((star, index) => {
-      const labelProperty = new DerivedProperty(
-        [strings.unitsSolarMassesStringProperty, strings.valueUnitsPatternStringProperty],
-        (unit, pattern) => StringUtils.fillIn(pattern, { value: star.mass, units: unit }),
-      );
-      return {
-        value: index,
-        createNode: () => comboItemText(labelProperty),
-        accessibleName: labelProperty,
-      };
-    });
-    const starComboBox = new ComboBox(model.selectedStarIndexProperty, starItems, listParent, {
-      ...SIM_COMBO_BOX_OPTIONS,
-      accessibleName: a11y.controls.starSelectorStringProperty,
-      accessibleHelpText: a11y.controls.starSelectorHelpTextStringProperty,
-      enabledProperty: DerivedProperty.not(model.isStarMassLockedProperty),
-    });
+    // The slider moves through the catalog, so it snaps to the masses that have a track.
+    const starIndexRange = new Range(0, SHZ_STARS.length - 1);
+    const starMassControl = new NumberControl(
+      strings.initialStarMassStringProperty,
+      model.selectedStarIndexProperty,
+      starIndexRange,
+      {
+        delta: 1,
+        enabledProperty: DerivedProperty.not(model.isStarMassLockedProperty),
+        accessibleName: a11y.controls.starSelectorStringProperty,
+        accessibleHelpText: a11y.controls.starSelectorHelpTextStringProperty,
+        titleNodeOptions: { font: LABEL_FONT, fill: HabitableZonesColors.textColorProperty },
+        numberDisplayOptions: {
+          numberFormatter: (index) =>
+            StringUtils.fillIn(strings.valueUnitsPatternStringProperty.value, {
+              value: SHZ_STARS[index]?.mass ?? "",
+              units: strings.unitsSolarMassesStringProperty.value,
+            }),
+          numberFormatterDependencies: [
+            strings.valueUnitsPatternStringProperty,
+            strings.unitsSolarMassesStringProperty,
+          ],
+          textOptions: { fill: HabitableZonesColors.controlSurfaceTextColorProperty },
+          backgroundFill: HabitableZonesColors.controlSurfaceColorProperty,
+        },
+        sliderOptions: { keyboardStep: 1, shiftKeyboardStep: 1, pageKeyboardStep: STAR_PAGE_STEP },
+        arrowButtonOptions: FLAT_RECTANGULAR_BUTTON_OPTIONS,
+      },
+    );
 
+    const distanceEnvelope = planetDisplayDistanceEnvelopeAU();
+    const logDistanceProperty = createLogDistanceProperty(model.displayPlanetDistanceProperty, distanceEnvelope);
     const planetDistanceControl = new NumberControl(
       strings.orbitalRadiusStringProperty,
-      model.displayPlanetDistanceProperty,
-      planetDisplayDistanceEnvelopeAU(),
+      logDistanceProperty,
+      new Range(Math.log10(distanceEnvelope.min), Math.log10(distanceEnvelope.max)),
       {
-        enabledRangeProperty: model.displayPlanetDistanceProperty.rangeProperty,
+        delta: LOG_DISTANCE_STEP,
+        enabledRangeProperty: logDistanceProperty.rangeProperty,
         accessibleName: a11y.controls.planetDistanceControlStringProperty,
         accessibleHelpText: a11y.controls.planetDistanceControlHelpTextStringProperty,
         titleNodeOptions: { font: LABEL_FONT, fill: HabitableZonesColors.textColorProperty },
         numberDisplayOptions: {
-          decimalPlaces: 3,
-          // {{value}} is left in place for the NumberDisplay to fill.
-          valuePattern: new DerivedProperty(
-            [strings.unitsAuStringProperty, strings.valueUnitsPatternStringProperty],
-            (unit, pattern) => StringUtils.fillIn(pattern, { units: unit }),
-          ),
+          numberFormatter: (logDistance) =>
+            StringUtils.fillIn(strings.valueUnitsPatternStringProperty.value, {
+              value: formatDistanceAU(10 ** logDistance),
+              units: strings.unitsAuStringProperty.value,
+            }),
+          numberFormatterDependencies: [strings.valueUnitsPatternStringProperty, strings.unitsAuStringProperty],
           textOptions: { fill: HabitableZonesColors.controlSurfaceTextColorProperty },
           backgroundFill: HabitableZonesColors.controlSurfaceColorProperty,
+        },
+        sliderOptions: {
+          keyboardStep: LOG_DISTANCE_STEP,
+          shiftKeyboardStep: LOG_DISTANCE_SHIFT_STEP,
+          pageKeyboardStep: LOG_DISTANCE_PAGE_STEP,
         },
         arrowButtonOptions: FLAT_RECTANGULAR_BUTTON_OPTIONS,
       },
     );
+
+    const realSystemPlanetButtons = new Node({
+      children: REAL_SYSTEMS.map(
+        (system) =>
+          new VBox({
+            align: "left",
+            spacing: 3,
+            visibleProperty: new DerivedProperty(
+              [model.selectedRealSystemIdProperty],
+              (systemId) => systemId === system.id,
+            ),
+            children: [
+              labelText(strings.realSystemPlanetsStringProperty),
+              new HBox({
+                spacing: 6,
+                children: system.planets.map(
+                  (planet, index) =>
+                    new RectangularPushButton({
+                      ...FLAT_RECTANGULAR_BUTTON_OPTIONS,
+                      content: new Text(planet.label, { font: LABEL_FONT, fill: LIGHT_SURFACE_TEXT_FILL }),
+                      listener: () => model.selectRealSystemPlanet(index),
+                      accessibleName: new PatternStringProperty(a11y.controls.realSystemPlanetPatternStringProperty, {
+                        planet: planet.label,
+                      }),
+                    }),
+                ),
+              }),
+            ],
+          }),
+      ),
+      visibleProperty: model.isStarMassLockedProperty,
+    });
 
     const zoomOutButton = new RectangularPushButton({
       ...FLAT_RECTANGULAR_BUTTON_OPTIONS,
@@ -138,12 +204,18 @@ export class CircumstellarControlPanel extends HabitableZonesPanel {
       patternProperty: TReadOnlyProperty<string>,
       valueProperty: TReadOnlyProperty<number>,
       decimals: number,
-    ): Text => {
+      visibleProperty: TReadOnlyProperty<boolean> | null = null,
+    ): Node => {
       const textProperty = new DerivedProperty([patternProperty, valueProperty], (pattern, value) =>
-        StringUtils.fillIn(pattern, { value: toFixed(value, decimals) }),
+        StringUtils.fillIn(pattern, { value: formatSmallNumber(value, decimals) }),
       );
-      return new Text(textProperty, { font: READOUT_FONT, fill: HabitableZonesColors.textColorProperty });
+      return new RichText(textProperty, {
+        font: READOUT_FONT,
+        fill: HabitableZonesColors.textColorProperty,
+        ...(visibleProperty && { visibleProperty }),
+      });
     };
+    const isShiningProperty = DerivedProperty.not(model.isBlackHoleProperty);
 
     const propertiesReadout = new VBox({
       align: "left",
@@ -154,15 +226,15 @@ export class CircumstellarControlPanel extends HabitableZonesPanel {
           fill: HabitableZonesColors.textColorProperty,
         }),
         readout(strings.massReadoutPatternStringProperty, model.currentStarMassProperty, 2),
-        readout(strings.luminosityReadoutPatternStringProperty, model.luminosityProperty, 3),
-        readout(strings.temperatureReadoutPatternStringProperty, model.temperatureProperty, 0),
+        readout(strings.luminosityReadoutPatternStringProperty, model.luminosityProperty, 3, isShiningProperty),
+        readout(strings.temperatureReadoutPatternStringProperty, model.temperatureProperty, 0, isShiningProperty),
         readout(strings.radiusReadoutPatternStringProperty, model.radiusSolarProperty, 3),
       ],
     });
 
     const distanceNowProperty = new DerivedProperty(
       [strings.planetDistanceNowPatternStringProperty, model.effectivePlanetDistanceProperty],
-      (pattern, distance) => StringUtils.fillIn(pattern, { value: toFixed(distance, 3) }),
+      (pattern, distance) => StringUtils.fillIn(pattern, { value: formatDistanceAU(distance) }),
     );
 
     const statusTextProperty = new DerivedProperty(
@@ -175,14 +247,14 @@ export class CircumstellarControlPanel extends HabitableZonesPanel {
         strings.status.temperateStringProperty,
         strings.status.tooColdStringProperty,
         strings.status.destroyedStringProperty,
-        strings.status.tidallyLockedStringProperty,
+        strings.status.tidallyLockedPatternStringProperty,
       ],
-      (pattern, status, destroyed, locked, tooHot, temperate, tooCold, destroyedLabel, lockedLabel) => {
+      (pattern, status, destroyed, locked, tooHot, temperate, tooCold, destroyedLabel, lockedPattern) => {
         let statusLabel = status === "tooHot" ? tooHot : status === "tooCold" ? tooCold : temperate;
         if (destroyed) {
           statusLabel = destroyedLabel;
         } else if (locked) {
-          statusLabel = lockedLabel;
+          statusLabel = StringUtils.fillIn(lockedPattern, { status: statusLabel });
         }
         return StringUtils.fillIn(pattern, { status: statusLabel });
       },
@@ -197,11 +269,7 @@ export class CircumstellarControlPanel extends HabitableZonesPanel {
           spacing: 3,
           children: [labelText(strings.realSystemLabelStringProperty), realSystemComboBox],
         }),
-        new VBox({
-          align: "left",
-          spacing: 3,
-          children: [labelText(strings.initialStarMassStringProperty), starComboBox],
-        }),
+        starMassControl,
         planetDistanceControl,
       ],
     });
@@ -220,6 +288,7 @@ export class CircumstellarControlPanel extends HabitableZonesPanel {
           spacing: 3,
           children: [labelText(strings.habitableZoneStringProperty), hzModeRadioButtonGroup],
         }),
+        realSystemPlanetButtons,
       ],
     });
 
@@ -229,7 +298,11 @@ export class CircumstellarControlPanel extends HabitableZonesPanel {
       children: [
         propertiesReadout,
         new Text(distanceNowProperty, { font: READOUT_FONT, fill: HabitableZonesColors.textColorProperty }),
-        new Text(statusTextProperty, { font: STATUS_FONT, fill: HabitableZonesColors.textColorProperty }),
+        new RichText(statusTextProperty, {
+          font: STATUS_FONT,
+          fill: HabitableZonesColors.textColorProperty,
+          lineWrap: STATUS_LINE_WRAP,
+        }),
       ],
     });
 
@@ -253,7 +326,8 @@ export class CircumstellarControlPanel extends HabitableZonesPanel {
     super(content, combineOptions<HabitableZonesPanelOptions>({ align: "left" }, providedOptions));
 
     this.realSystemComboBox = realSystemComboBox;
-    this.starComboBox = starComboBox;
+    this.starMassControl = starMassControl;
+    this.realSystemPlanetButtons = realSystemPlanetButtons;
     this.planetDistanceControl = planetDistanceControl;
     this.hzModeRadioButtonGroup = hzModeRadioButtonGroup;
     this.zoomInButton = zoomInButton;

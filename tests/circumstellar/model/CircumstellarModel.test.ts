@@ -48,7 +48,7 @@ describe("CircumstellarModel planet distance", () => {
 describe("CircumstellarModel age range", () => {
   const sunIndex = SHZ_STARS.findIndex((star) => star.mass === 1);
 
-  it("clamps age when switching from a long-lived star to the Sun", () => {
+  it("starts a newly chosen star at age 0, whether it lives longer or shorter", () => {
     const model = new CircumstellarModel();
     expect(sunIndex).toBeGreaterThanOrEqual(0);
     model.selectedStarIndexProperty.value = 0;
@@ -57,7 +57,13 @@ describe("CircumstellarModel age range", () => {
       model.selectedStarIndexProperty.value = sunIndex;
     }).not.toThrow();
     expect(model.ageProperty.range.contains(model.ageProperty.value)).toBe(true);
-    expect(model.ageProperty.value).toBe(model.starTimespanProperty.value);
+    expect(model.ageProperty.value).toBe(0);
+
+    model.ageProperty.value = 4600;
+    model.selectedStarIndexProperty.value = findStarIndexByMass(30);
+    expect(model.ageProperty.value).toBe(0);
+    expect(model.isBlackHoleProperty.value).toBe(false);
+    expect(model.isPlanetDestroyedProperty.value).toBe(false);
   });
 
   it("resets after a late-age low-mass track without shrinking the age range first", () => {
@@ -87,6 +93,33 @@ describe("CircumstellarModel tidal locking", () => {
     model.ageProperty.value = model.starTimespanProperty.value;
     expect(model.timePlanetTidallyLockedProperty.value).toBeGreaterThan(model.starTimespanProperty.value);
     expect(model.isPlanetTidallyLockedProperty.value).toBe(false);
+  });
+});
+
+describe("CircumstellarModel star and planet choices", () => {
+  it("reports a black hole only once the 30 solar-mass star has collapsed", () => {
+    const model = new CircumstellarModel();
+    model.ageProperty.value = model.starTimespanProperty.value;
+    expect(model.isBlackHoleProperty.value).toBe(false);
+    model.selectedStarIndexProperty.value = findStarIndexByMass(30);
+    model.ageProperty.value = model.starTimespanProperty.value;
+    expect(model.isBlackHoleProperty.value).toBe(true);
+  });
+
+  it("moves the planet to each planet of the selected system", () => {
+    const model = new CircumstellarModel();
+    model.selectedRealSystemIdProperty.value = "hd40307";
+    expect(model.planetDistanceProperty.value).toBeCloseTo(0.047, 6);
+    model.selectRealSystemPlanet(2);
+    expect(model.planetDistanceProperty.value).toBeCloseTo(0.134, 6);
+    model.selectRealSystemPlanet(9);
+    expect(model.planetDistanceProperty.value).toBeCloseTo(0.134, 6);
+  });
+
+  it("stops a planet dragged past the star at the minimum distance", () => {
+    const model = new CircumstellarModel();
+    model.setEffectivePlanetDistanceAU(-0.5);
+    expect(model.planetDistanceProperty.value).toBe(PLANET_DISTANCE_RANGE_AU.min);
   });
 });
 

@@ -9,6 +9,7 @@
  * framed plot with reversed temperature (x) and luminosity (y) axes and short
  * arrow-annotated axis titles.
  */
+import { Multilink } from "scenerystack/axon";
 import { ChartRectangle, ChartTransform, GridLineSet, LinePlot, ScatterPlot } from "scenerystack/bamboo";
 import { Range, Vector2 } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
@@ -25,9 +26,11 @@ const PLOT_HEIGHT = 150;
 const LEFT_INSET = 18;
 const TOP_INSET = 20;
 
-const MIN_LOG_TEMP = Math.log10(2500);
-const MAX_LOG_TEMP = Math.log10(50000);
-const MIN_LOG_LUM = -4;
+// Wide enough for every white dwarf in the catalog. Neutron stars and black holes are off the
+// chart, which then says so.
+const MIN_LOG_TEMP = Math.log10(1400);
+const MAX_LOG_TEMP = Math.log10(200000);
+const MIN_LOG_LUM = -6;
 const MAX_LOG_LUM = 7;
 
 const AXIS_LABEL_FONT = new PhetFont(10);
@@ -92,29 +95,49 @@ export class HRDiagramNode extends Node {
       radius: 4,
     });
 
-    const updateTrackAndMarker = (): void => {
-      const star = SHZ_STARS[model.selectedStarIndexProperty.value];
+    const offChartLabel = new Text(strings.hrDiagramOffChartStringProperty, {
+      font: AXIS_LABEL_FONT,
+      fill: HabitableZonesColors.textColorProperty,
+      maxWidth: PLOT_WIDTH - 8,
+    });
+    offChartLabel.localBoundsProperty.link(() => {
+      offChartLabel.centerX = PLOT_WIDTH / 2;
+      offChartLabel.bottom = PLOT_HEIGHT - 4;
+    });
+
+    const updateTrackAndMarker = (
+      starIndex: number,
+      age: number,
+      luminositySolar: number,
+      temperatureKelvin: number,
+    ): void => {
+      const star = SHZ_STARS[starIndex];
       if (star === undefined) {
         return;
       }
-      const age = model.ageProperty.value;
       trackData.length = 0;
       for (const point of star.dataTable) {
         if (point.time <= age) {
           trackData.push(new Vector2(point.logTemp, point.logLum));
         }
       }
+      // The track ends at the interpolated values the readouts show.
+      const current = new Vector2(Math.log10(temperatureKelvin), Math.log10(luminositySolar));
+      trackData.push(current);
       trackPlot.setDataSet(trackData);
 
-      const current = trackData[trackData.length - 1];
-      if (current !== undefined) {
-        markerData[0] = current;
-        markerPlot.setDataSet(markerData);
-      }
+      const isOnChart =
+        chartTransform.modelXRange.contains(current.x) && chartTransform.modelYRange.contains(current.y);
+      markerPlot.visible = isOnChart;
+      offChartLabel.visible = !isOnChart;
+      markerData[0] = current;
+      markerPlot.setDataSet(markerData);
     };
 
-    model.selectedStarIndexProperty.link(updateTrackAndMarker);
-    model.ageProperty.link(updateTrackAndMarker);
+    Multilink.multilink(
+      [model.selectedStarIndexProperty, model.ageProperty, model.luminosityProperty, model.temperatureProperty],
+      updateTrackAndMarker,
+    );
 
     const plotContainer = new Node({
       x: LEFT_INSET,
@@ -127,6 +150,7 @@ export class HRDiagramNode extends Node {
           clipArea: Shape.rectangle(0, 0, PLOT_WIDTH, PLOT_HEIGHT),
           children: [mainSequencePlot, trackPlot, markerPlot],
         }),
+        offChartLabel,
       ],
     });
 

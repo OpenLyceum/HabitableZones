@@ -13,7 +13,6 @@ import type { GalacticModel } from "../model/GalacticModel.js";
 
 export class GalacticScreenSummaryContent extends ScreenSummaryContent {
   public constructor(model: GalacticModel) {
-    const strings = StringManager.getInstance().getGalacticStrings();
     const a11y = StringManager.getInstance().getGalacticA11yStrings();
 
     const currentDetailsProperty = new DerivedProperty(
@@ -24,8 +23,8 @@ export class GalacticScreenSummaryContent extends ScreenSummaryContent {
         model.riskAtSelectedProperty,
         model.habitabilityAtSelectedProperty,
         model.isInsideGhzProperty,
-        strings.readoutInsideGhzStringProperty,
-        strings.readoutOutsideGhzStringProperty,
+        a11y.ghzStatus.insideStringProperty,
+        a11y.ghzStatus.outsideStringProperty,
       ],
       (pattern, radius, metallicity, riskValue, habitability, isInside, insideLabel, outsideLabel) =>
         StringUtils.fillIn(pattern, {

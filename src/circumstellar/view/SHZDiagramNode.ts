@@ -33,6 +33,7 @@ import { StringManager } from "../../i18n/StringManager.js";
 import type { CircumstellarModel, PlanetStatus } from "../model/CircumstellarModel.js";
 import { findRealSystem, NONE_REAL_SYSTEM_ID, planetPericenterAU } from "../model/realSystems.js";
 import { blackbodyColor } from "./blackbodyColor.js";
+import { orbitLabelOffset, zoneLabelOffset } from "./diagramLabelLayout.js";
 
 const STATUS_COLOR_PROPERTIES: Record<PlanetStatus, typeof HabitableZonesColors.tooHotColorProperty> = {
   tooHot: HabitableZonesColors.tooHotColorProperty,
@@ -47,6 +48,12 @@ const HZ_LABEL_FONT = new PhetFont({ size: 12, weight: "bold" });
 // Keyboard drag steps, view pixels (converted to AU through the zoom transform).
 const KEYBOARD_DRAG_DELTA_PX = 5;
 const KEYBOARD_SHIFT_DRAG_DELTA_PX = 1;
+
+/** Distance from the box edge to the center of the nearest row of labels. */
+const LABEL_ROW_INSET = 8;
+/** Gap between a label and the orbit, scale bar or box edge beside it. */
+const LABEL_GAP = 4;
+const DESTROYED_PLANET_OPACITY = 0.3;
 
 export type SHZDiagramNodeOptions = {
   viewWidth?: number;
@@ -120,25 +127,18 @@ export class SHZDiagramNode extends Node {
       [
         model.planetStatusProperty,
         model.isPlanetDestroyedProperty,
-        model.isPlanetTidallyLockedProperty,
         HabitableZonesColors.tooHotColorProperty,
         HabitableZonesColors.temperateColorProperty,
         HabitableZonesColors.tooColdColorProperty,
-        HabitableZonesColors.orbitStrokeColorProperty,
       ],
-      (status, destroyed, locked, _tooHot, _temperate, _tooCold, lockedColor) => {
-        if (destroyed) {
-          return HabitableZonesColors.tooHotColorProperty.value;
-        }
-        if (locked) {
-          return lockedColor;
-        }
-        return STATUS_COLOR_PROPERTIES[status].value;
-      },
+      (status, destroyed) => STATUS_COLOR_PROPERTIES[destroyed ? "tooHot" : status].value,
     );
 
-    const planetNode = new ShadedSphereNode(2 * SHZ_PLANET_VIEW_RADIUS, {
-      mainColor: planetColorProperty,
+    // A destroyed planet fades its artwork instead of hiding this node: hiding it would drop
+    // keyboard focus and interrupt the drag that destroyed it.
+    const planetArtwork = new ShadedSphereNode(2 * SHZ_PLANET_VIEW_RADIUS, { mainColor: planetColorProperty });
+    const planetNode = new Node({
+      children: [planetArtwork],
       cursor: "pointer",
       tagName: "div",
       focusable: true,
@@ -151,6 +151,7 @@ export class SHZDiagramNode extends Node {
       font: new PhetFont(28),
       fill: HabitableZonesColors.tooHotColorProperty,
       center: planetNode.center,
+      pickable: false,
       visible: false,
     });
     contentLayer.addChild(destroyedIndicator);
@@ -251,20 +252,31 @@ export class SHZDiagramNode extends Node {
       }
       gridNode.shape = shape;
 
-      const labelAngle = Math.PI / 4;
+      const maxLabelDrop = viewHeight - LABEL_ROW_INSET - originView.y;
       for (const { distanceAU, circle, label } of referenceOrbits) {
         const radiusPx = modelViewTransform.modelToViewDeltaX(distanceAU);
         circle.radius = radiusPx;
         circle.center = originView;
         if (label !== null) {
-          label.left = originView.x + radiusPx * Math.cos(labelAngle) + 2;
-          label.centerY = Math.min(viewHeight - 8, originView.y + radiusPx * Math.sin(labelAngle));
+          const orbitPoint = originView.plus(orbitLabelOffset(radiusPx, maxLabelDrop));
+          label.visible = orbitPoint.x < viewWidth;
+          label.left = orbitPoint.x + LABEL_GAP;
+          label.centerY = orbitPoint.y;
+          if (label.right > viewWidth) {
+            label.right = orbitPoint.x - LABEL_GAP;
+          }
         }
       }
     });
 
     Multilink.multilink(
-      [model.hzInnerProperty, model.hzOuterProperty, modelViewTransformProperty],
+      [
+        model.hzInnerProperty,
+        model.hzOuterProperty,
+        modelViewTransformProperty,
+        // The label's size follows its text.
+        hzLabel.localBoundsProperty,
+      ],
       (hzInner, hzOuter, modelViewTransform) => {
         const innerPx = modelViewTransform.modelToViewDeltaX(hzInner);
         const outerPx = modelViewTransform.modelToViewDeltaX(hzOuter);
@@ -273,9 +285,20 @@ export class SHZDiagramNode extends Node {
         hzBandNode.lineWidth = Math.max(0, outerPx - innerPx);
         hzBandNode.center = originView;
 
-        // Place the "Habitable Zone" label just above the band arc, clamped inside the box.
-        hzLabel.centerX = Math.min(viewWidth - hzLabel.width / 2 - 4, originView.x + midPx);
-        hzLabel.centerY = Math.max(hzLabel.height / 2 + 4, originView.y - midPx);
+        const labelRowY = hzLabel.height / 2 + LABEL_GAP;
+        const maxLabelCenterX = scaleBarNode.left - 2 * LABEL_GAP - hzLabel.width / 2;
+        const labelOffset = zoneLabelOffset(
+          innerPx,
+          outerPx,
+          hzLabel.height,
+          originView.y - labelRowY,
+          maxLabelCenterX - originView.x,
+        );
+        hzLabel.visible = labelOffset !== null;
+        if (labelOffset !== null) {
+          hzLabel.center = originView.plus(labelOffset);
+          hzLabel.left = Math.max(LABEL_GAP, hzLabel.left);
+        }
       },
     );
 
@@ -295,7 +318,7 @@ export class SHZDiagramNode extends Node {
       (effectiveDistance, destroyed, locked, modelViewTransform) => {
         planetNode.x = originView.x + modelViewTransform.modelToViewDeltaX(effectiveDistance);
         planetNode.y = originView.y;
-        planetNode.visible = !destroyed;
+        planetArtwork.opacity = destroyed ? DESTROYED_PLANET_OPACITY : 1;
         destroyedIndicator.visible = destroyed;
         destroyedIndicator.center = new Vector2(planetNode.x, originView.y);
         lockedIndicator.visible = locked && !destroyed;
@@ -387,7 +410,8 @@ export class SHZDiagramNode extends Node {
         return new Vector2(model.effectivePlanetDistanceProperty.value, 0);
       },
       set value(newValue: Vector2) {
-        model.setEffectivePlanetDistanceAU(Math.abs(newValue.x));
+        // The model clamps to the minimum distance, so the planet stops at the star.
+        model.setEffectivePlanetDistanceAU(newValue.x);
       },
     };
 

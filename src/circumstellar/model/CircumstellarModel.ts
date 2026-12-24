@@ -34,7 +34,7 @@ import {
   initialPlanetDistanceAU,
 } from "./planetEvolution.js";
 import { findRealSystem, NONE_REAL_SYSTEM_ID, planetPericenterAU, REAL_SYSTEMS } from "./realSystems.js";
-import { luminosity, radiusSolar, sampleStar, temperatureK } from "./StarEvolution.js";
+import { isBlackHole, luminosity, radiusSolar, sampleStar, temperatureK } from "./StarEvolution.js";
 import type { StarRecord } from "./shzStars.js";
 import { SHZ_STARS } from "./shzStars.js";
 
@@ -64,7 +64,8 @@ function findSunStarIndex(): number {
   return findStarIndexByMass(1);
 }
 
-const HZ_COEFFICIENTS: Record<HzMode, { inner: number; outer: number }> = {
+/** Habitable-zone edges for a star of 1 L☉, AU, in each mode. */
+export const HZ_COEFFICIENTS: Record<HzMode, { inner: number; outer: number }> = {
   optimistic: HZ_OPTIMISTIC,
   conservative: HZ_CONSERVATIVE,
 };
@@ -136,6 +137,9 @@ export class CircumstellarModel implements TModel {
 
   /** Radius of the selected star at the current age, solar units (R☉). */
   public readonly radiusSolarProperty: TReadOnlyProperty<number>;
+
+  /** Whether the star is now a black hole, whose catalog luminosity and temperature are placeholders. */
+  public readonly isBlackHoleProperty: TReadOnlyProperty<boolean>;
 
   /** Inner edge of the circumstellar habitable zone, AU. */
   public readonly hzInnerProperty: TReadOnlyProperty<number>;
@@ -273,10 +277,10 @@ export class CircumstellarModel implements TModel {
 
     this.selectedStarIndexProperty.link((index) => {
       const star = getStar(index);
-      // Shrink range and value together — assigning range first asserts under ?ea
-      // when the previous star's age sits above the new timespan (Reset All).
-      const nextAge = Math.min(this.ageProperty.value, star.timespan);
-      this.ageProperty.setValueAndRange(nextAge, new Range(0, star.timespan));
+      // A new star starts at age 0: lifetimes run from 7 Myr to 490 Gyr, so an age carried over
+      // from the last star could land on a dead one. Set range and value together — assigning
+      // the range first asserts under ?ea when the old age sits above the new timespan.
+      this.ageProperty.setValueAndRange(0, new Range(0, star.timespan));
     });
 
     this.luminosityProperty = new DerivedProperty([this.selectedStarIndexProperty, this.ageProperty], (index, age) =>
@@ -289,6 +293,10 @@ export class CircumstellarModel implements TModel {
 
     this.radiusSolarProperty = new DerivedProperty([this.selectedStarIndexProperty, this.ageProperty], (index, age) =>
       radiusSolar(sampleStar(getStar(index), age)),
+    );
+
+    this.isBlackHoleProperty = new DerivedProperty([this.selectedStarIndexProperty, this.ageProperty], (index, age) =>
+      isBlackHole(getStar(index), age),
     );
 
     this.hzInnerProperty = new DerivedProperty(
@@ -373,6 +381,14 @@ export class CircumstellarModel implements TModel {
       return;
     }
     this.planetDistanceProperty.value = nextInitial;
+  }
+
+  /** Moves the planet to the pericenter of one of the selected real system's planets. */
+  public selectRealSystemPlanet(planetIndex: number): void {
+    const distance = this.realSystemPlanetDistancesProperty.value[planetIndex];
+    if (distance !== undefined) {
+      this.planetDistanceProperty.value = distance;
+    }
   }
 
   /** Mass-scaled display range for the planet-distance control (Flash drag limits). */

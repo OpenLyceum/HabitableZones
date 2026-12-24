@@ -15,8 +15,10 @@
     "hrDiagramTitle": "H-R Diagram",
     "hrDiagramTemperatureAxis": "Temperature (K)",
     "hrDiagramLuminosityAxis": "Luminosity (L☉)",
+    "hrDiagramOffChart": "off chart",
     "realSystemLabel": "Real Exoplanet System",
     "realSystemNone": "(none selected)",
+    "realSystemPlanets": "Move planet to orbit of",
     "diagramZoom": "Diagram Zoom",
     "zoomIn": "Zoom In",
     "zoomOut": "Zoom Out",
@@ -46,7 +48,7 @@
       "temperate": "Temperate",
       "tooCold": "Too Cold",
       "destroyed": "Destroyed",
-      "tidallyLocked": "Tidally Locked"
+      "tidallyLockedPattern": "{{status}}, tidally locked"
     },
     "scaleBarPattern": "{{value}} AU",
     "referenceOrbits": {
@@ -97,6 +99,14 @@
         "interactionHint": "Adjust the star and the orbit to see how the circumstellar habitable zone changes."
       },
       "currentDetailsPattern": "The selected star has a mass of {{mass}} solar masses and an age of {{age}}. Its effective temperature is {{temperature}} kelvin. Its habitable zone spans {{hzInner}} to {{hzOuter}} astronomical units. The planet orbits at {{distance}} astronomical units and is currently {{status}}.",
+      "currentDetailsBlackHolePattern": "The selected star had an initial mass of {{mass}} solar masses and has an age of {{age}}. It has collapsed into a black hole, which gives off no light and has no habitable zone. The planet orbits at {{distance}} astronomical units and is currently {{status}}.",
+      "status": {
+        "tooHot": "too hot",
+        "temperate": "temperate",
+        "tooCold": "too cold",
+        "destroyed": "destroyed",
+        "tidallyLockedPattern": "{{status}} and tidally locked"
+      },
       "controls": {
         "starSelector": "Star Mass",
         "starSelectorHelpText": "Choose the star's initial mass, which sets its luminosity, habitable zone, and lifetime.",
@@ -112,6 +122,7 @@
         "rateSliderHelpText": "Adjust how fast stellar age advances during animation.",
         "realSystemSelector": "Real Exoplanet System",
         "realSystemSelectorHelpText": "Load a real exoplanet system preset to compare its planets with the habitable zone.",
+        "realSystemPlanetPattern": "Move Planet to Orbit of Planet {{planet}}",
         "zoomIn": "Zoom In on Diagram",
         "zoomOut": "Zoom Out on Diagram"
       },
@@ -120,6 +131,7 @@
         "planetTemperate": "Planet is now temperate, inside the habitable zone.",
         "planetTooCold": "Planet is now too cold, beyond the outer edge of the habitable zone.",
         "planetDestroyed": "Planet has been destroyed by the expanding star.",
+        "planetTidallyLocked": "Planet is now tidally locked to its star.",
         "hzModeChanged": "Habitable zone boundaries updated.",
         "realSystemChanged": "Exoplanet system selection updated."
       },
@@ -129,10 +141,14 @@
     "galactic": {
       "screenSummary": {
         "playArea": "The play area shows the Milky Way galaxy and the band that forms its galactic habitable zone.",
-        "controlArea": "The control area has controls for the factors that govern galactic habitability, plus a Reset All button that returns the screen to its starting state.",
-        "interactionHint": "Adjust the factors to see how the galactic habitable zone changes."
+        "controlArea": "The control area has a control for the distance from the galactic center, with readouts of metallicity, catastrophic risk, and habitability at that distance, plus a Reset All button that returns the screen to its starting state.",
+        "interactionHint": "Choose a distance from the galactic center to read the metallicity, risk, and habitability there."
       },
       "currentDetailsPattern": "The selected radius is {{radius}} kiloparsecs from the galactic center. Metallicity is {{metallicity}}, catastrophic risk is {{risk}}, and habitability is {{habitability}}. The location is {{ghzStatus}}.",
+      "ghzStatus": {
+        "inside": "inside the galactic habitable zone",
+        "outside": "outside the galactic habitable zone"
+      },
       "controls": {
         "radiusControl": "Galactocentric Radius",
         "radiusControlHelpText": "Adjust the distance from the Milky Way's center to inspect metallicity, risk, and habitability.",

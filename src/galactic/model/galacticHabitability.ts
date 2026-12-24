@@ -23,7 +23,7 @@ const RISK_SCALE_KPC = 3.5;
  * RISK_THRESHOLD this gives a ~7–10 kpc band containing the Sun, consistent with the commonly cited
  * 7–9 kpc GHZ (Lineweaver, Fenner & Gibson 2004).
  */
-const METALLICITY_THRESHOLD = 0.215;
+const METALLICITY_THRESHOLD = 0.2146;
 
 /** Normalized risk must not exceed this for the GHZ; sets the inner edge (~7 kpc). */
 const RISK_THRESHOLD = 0.19;
@@ -66,12 +66,30 @@ export function habitability(radiusKpc: number): number {
 
 const GHZ_SCAN_STEP_KPC = 0.05;
 
+/** Halvings used to refine a scanned edge. */
+const GHZ_BISECTION_STEPS = 40;
+
 function isInsideGhz(radiusKpc: number): boolean {
   return metallicity(radiusKpc) >= METALLICITY_THRESHOLD && risk(radiusKpc) <= RISK_THRESHOLD;
 }
 
+/** Refines an edge between a radius inside the zone and one outside it; the result is inside. */
+function refineEdge(insideKpc: number, outsideKpc: number): number {
+  let inside = insideKpc;
+  let outside = outsideKpc;
+  for (let step = 0; step < GHZ_BISECTION_STEPS; step++) {
+    const middle = (inside + outside) / 2;
+    if (isInsideGhz(middle)) {
+      inside = middle;
+    } else {
+      outside = middle;
+    }
+  }
+  return inside;
+}
+
 /**
- * Scans the allowed radius range for the galactic habitable zone annulus.
+ * Scans the allowed radius range for the galactic habitable zone annulus, then refines its edges.
  * Returns null if no qualifying band exists within the range.
  */
 export function findGhzBounds(): { inner: number; outer: number } | null {
@@ -90,5 +108,8 @@ export function findGhzBounds(): { inner: number; outer: number } | null {
   if (inner === null || outer === null) {
     return null;
   }
-  return { inner, outer };
+  return {
+    inner: inner === R_MIN ? inner : refineEdge(inner, inner - GHZ_SCAN_STEP_KPC),
+    outer: outer >= R_MAX ? R_MAX : refineEdge(outer, outer + GHZ_SCAN_STEP_KPC),
+  };
 }

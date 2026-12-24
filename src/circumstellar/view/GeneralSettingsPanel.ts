@@ -4,6 +4,7 @@
  * The "General Settings" box from the original NAAP layout: diagram display
  * options (scale grid + solar-system reference orbits).
  */
+import { DerivedProperty } from "scenerystack/axon";
 import { Text, VBox } from "scenerystack/scenery";
 import { PhetFont } from "scenerystack/scenery-phet";
 import { Checkbox } from "scenerystack/sun";
@@ -11,6 +12,7 @@ import { HabitableZonesPanel } from "../../common/HabitableZonesPanel.js";
 import HabitableZonesColors from "../../HabitableZonesColors.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import type { CircumstellarModel } from "../model/CircumstellarModel.js";
+import { NONE_REAL_SYSTEM_ID } from "../model/realSystems.js";
 
 const TITLE_FONT = new PhetFont({ size: 14, weight: "bold" });
 const LABEL_FONT = new PhetFont({ size: 12, style: "italic" });
@@ -45,6 +47,11 @@ export class GeneralSettingsPanel extends HabitableZonesPanel {
       }),
       {
         accessibleName: a11y.controls.showOrbitsCheckboxStringProperty,
+        // A real system's own orbits replace the solar system's.
+        enabledProperty: new DerivedProperty(
+          [model.selectedRealSystemIdProperty],
+          (systemId) => systemId === NONE_REAL_SYSTEM_ID,
+        ),
         checkboxColor: HabitableZonesColors.textColorProperty,
         checkboxColorBackground: HabitableZonesColors.panelBackgroundColorProperty,
       },

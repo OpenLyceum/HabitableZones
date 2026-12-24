@@ -3,9 +3,9 @@
  *
  * Full-width "Timeline and Simulation Controls" region matching the original
  * NAAP / React layout: a time-since-formation readout, an animation-speed
- * slider and play/step controls, a planet-temperature curve bounded by
- * "Too hot" (top) and "Too cold" (bottom) axes, a habitability gradient strip,
- * a My/Gy time axis, epoch markers, and a draggable age cursor.
+ * slider and play/step controls, a curve of the planet's position between the
+ * habitable zone's inner ("too hot", top) and outer ("too cold", bottom) edges,
+ * a habitability strip, a My/Gy time axis, epoch markers, and a draggable age cursor.
  *
  * Model ref: SHZTimeline.as, SHZTimelineCursor.as, SHZHabitabilityPlot.as,
  * timeline.jsx.
@@ -18,12 +18,13 @@ import { HBox, Line, Node, Path, Rectangle, RichDragListener, Text, VBox } from 
 import { PhetFont, TimeControlNode } from "scenerystack/scenery-phet";
 import { HSlider } from "scenerystack/sun";
 import HabitableZonesColors from "../../HabitableZonesColors.js";
-import { HZ_CONSERVATIVE, HZ_OPTIMISTIC, SHZ_TIMELINE_WIDTH_PX } from "../../HabitableZonesConstants.js";
+import { SHZ_TIMELINE_WIDTH_PX } from "../../HabitableZonesConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
-import { type CircumstellarModel, classifyPlanetDistance, type PlanetStatus } from "../model/CircumstellarModel.js";
+import { type CircumstellarModel, HZ_COEFFICIENTS, type PlanetStatus } from "../model/CircumstellarModel.js";
 import { formatAgeMyr } from "../model/formatAge.js";
-import { effectivePlanetDistanceAU, isTidalLockMarkerVisible } from "../model/planetEvolution.js";
-import { luminosity, sampleStar } from "../model/StarEvolution.js";
+import { computeStatusIntervals, zonePosition } from "../model/habitabilityTimeline.js";
+import { isTidalLockMarkerVisible } from "../model/planetEvolution.js";
+import { BLACK_HOLE_TYPE, sampleStar } from "../model/StarEvolution.js";
 import { SHZ_STARS } from "../model/shzStars.js";
 
 const TIMELINE_WIDTH = SHZ_TIMELINE_WIDTH_PX;
@@ -34,9 +35,9 @@ const AGE_STEP_FRACTION = 0.01;
 const AGE_KEY_STEP = 1;
 const AGE_KEY_SHIFT_STEP = 0.25;
 const HEADER_HEIGHT = 34;
-const TEMP_CHART_TOP = HEADER_HEIGHT + 8;
-const TEMP_CHART_HEIGHT = 60;
-const STRIP_TOP = TEMP_CHART_TOP + TEMP_CHART_HEIGHT + 8;
+const ZONE_CHART_TOP = HEADER_HEIGHT + 8;
+const ZONE_CHART_HEIGHT = 60;
+const STRIP_TOP = ZONE_CHART_TOP + ZONE_CHART_HEIGHT + 8;
 const STRIP_HEIGHT = 14;
 const AXIS_LABEL_Y = STRIP_TOP + STRIP_HEIGHT + 4;
 
@@ -46,24 +47,11 @@ const LABEL_FONT = new PhetFont(12);
 const TICK_FONT = new PhetFont(9);
 const EPOCH_LABEL_ROW_HEIGHT = 11;
 
-const HZ_COEFFICIENTS = {
-  optimistic: HZ_OPTIMISTIC,
-  conservative: HZ_CONSERVATIVE,
-} as const;
-
 const STATUS_COLORS: Record<PlanetStatus, typeof HabitableZonesColors.tooHotColorProperty> = {
   tooHot: HabitableZonesColors.tooHotColorProperty,
   temperate: HabitableZonesColors.temperateColorProperty,
   tooCold: HabitableZonesColors.tooColdColorProperty,
 };
-
-/** Planet equilibrium temperature (°C). Source: timeline.jsx getPlanetTemp. */
-function planetTempC(logRadius: number, logTemp: number, planetDistanceAU: number): number {
-  const rStarM = 10 ** logRadius * 6.96e8;
-  const tStarK = 10 ** logTemp;
-  const dM = planetDistanceAU * 1.495978707e11;
-  return ((rStarM ** 2 * tStarK ** 4) / (4 * dM ** 2)) ** 0.25 - 273;
-}
 
 export class SHZTimelineNode extends Node {
   public readonly timelineCursor: Node;
@@ -83,7 +71,7 @@ export class SHZTimelineNode extends Node {
       if (type === 13) {
         return strings.epochNeutronStarStringProperty.value;
       }
-      if (type === 14) {
+      if (type === BLACK_HOLE_TYPE) {
         return strings.epochBlackHoleStringProperty.value;
       }
       return strings.epochDisruptedStringProperty.value;
@@ -147,19 +135,19 @@ export class SHZTimelineNode extends Node {
     header.left = 0;
     header.top = 0;
 
-    // ── Temperature curve chart (too hot / too cold) ───────────────────────────
-    const tempChartRect = new Rectangle(0, TEMP_CHART_TOP, TIMELINE_WIDTH, TEMP_CHART_HEIGHT, {
+    // ── Position in the habitable zone (too hot / too cold) ────────────────────
+    const zoneChartRect = new Rectangle(0, ZONE_CHART_TOP, TIMELINE_WIDTH, ZONE_CHART_HEIGHT, {
       fill: HabitableZonesColors.panelBackgroundColorProperty,
     });
-    const tooHotLine = new Line(0, TEMP_CHART_TOP, TIMELINE_WIDTH, TEMP_CHART_TOP, {
+    const tooHotLine = new Line(0, ZONE_CHART_TOP, TIMELINE_WIDTH, ZONE_CHART_TOP, {
       stroke: HabitableZonesColors.tooHotColorProperty,
       lineWidth: 1.5,
     });
     const tooColdLine = new Line(
       0,
-      TEMP_CHART_TOP + TEMP_CHART_HEIGHT,
+      ZONE_CHART_TOP + ZONE_CHART_HEIGHT,
       TIMELINE_WIDTH,
-      TEMP_CHART_TOP + TEMP_CHART_HEIGHT,
+      ZONE_CHART_TOP + ZONE_CHART_HEIGHT,
       {
         stroke: HabitableZonesColors.tooColdColorProperty,
         lineWidth: 1.5,
@@ -169,24 +157,24 @@ export class SHZTimelineNode extends Node {
       font: TICK_FONT,
       fill: HabitableZonesColors.tooHotColorProperty,
       right: TIMELINE_WIDTH,
-      bottom: TEMP_CHART_TOP - 1,
+      bottom: ZONE_CHART_TOP - 1,
     });
     const tooColdLabel = new Text(strings.tooColdStripStringProperty, {
       font: TICK_FONT,
       fill: HabitableZonesColors.tooColdColorProperty,
       right: TIMELINE_WIDTH,
-      top: TEMP_CHART_TOP + TEMP_CHART_HEIGHT + 1,
+      bottom: ZONE_CHART_TOP + ZONE_CHART_HEIGHT - 1,
     });
-    const tempCurve = new Path(null, {
+    const zoneCurve = new Path(null, {
       stroke: HabitableZonesColors.textColorProperty,
       lineWidth: 1.5,
     });
-    const tempCurveClip = new Node({
-      clipArea: Shape.rectangle(0, TEMP_CHART_TOP, TIMELINE_WIDTH, TEMP_CHART_HEIGHT),
-      children: [tempCurve],
+    const zoneCurveClip = new Node({
+      clipArea: Shape.rectangle(0, ZONE_CHART_TOP, TIMELINE_WIDTH, ZONE_CHART_HEIGHT),
+      children: [zoneCurve],
     });
 
-    // ── Habitability gradient strip ────────────────────────────────────────────
+    // ── Habitability strip ──────────────────────────────────────────────────────
     const stripBands = new Node();
     const stripClip = new Node({
       clipArea: Shape.rectangle(0, STRIP_TOP, TIMELINE_WIDTH, STRIP_HEIGHT),
@@ -206,55 +194,35 @@ export class SHZTimelineNode extends Node {
       const timespan = star.timespan;
       const initialDistance = model.planetDistanceProperty.value;
 
-      // Temperature curve (clamped y-domain 0..100 °C like the React port). Uses the
-      // mass-stretched distance d_eff, like the habitability strip below it.
-      const tempShape = new Shape();
-      let started = false;
-      for (const point of star.dataTable) {
-        const distance = effectivePlanetDistanceAU(initialDistance, star.mass, point.mass);
-        const tempC = planetTempC(point.logRadius, point.logTemp, distance);
-        const clamped = Math.max(0, Math.min(100, tempC));
-        const x = timeToX(point.time, timespan);
-        const y = TEMP_CHART_TOP + TEMP_CHART_HEIGHT - (clamped / 100) * TEMP_CHART_HEIGHT;
-        if (!started) {
-          tempShape.moveTo(x, y);
-          started = true;
-        } else {
-          tempShape.lineTo(x, y);
-        }
-      }
-      tempCurve.shape = tempShape;
-
-      // Habitability bands.
-      stripBands.removeAllChildren();
-      const coeffs = HZ_COEFFICIENTS[model.hzModeProperty.value];
-      const catalogMass = star.mass;
       const destroyTime = model.timePlanetDestroyedProperty.value;
-      const table = star.dataTable;
-      for (let i = 0; i < table.length - 1; i++) {
-        const a = table[i];
-        const b = table[i + 1];
-        if (a === undefined || b === undefined) {
-          continue;
+      const limits = HZ_COEFFICIENTS[model.hzModeProperty.value];
+
+      // Position curve. The clip area cuts it off at the zone's edges, so it only shows while the
+      // planet is in the zone, as in Flash.
+      const curveEnd = Math.min(destroyTime, timespan);
+      const curvePoints = star.dataTable.filter((point) => point.time < curveEnd);
+      curvePoints.push(sampleStar(star, curveEnd));
+      const curveShape = new Shape();
+      for (const [index, point] of curvePoints.entries()) {
+        const x = timeToX(point.time, timespan);
+        const y = ZONE_CHART_TOP + ZONE_CHART_HEIGHT * (1 - zonePosition(point, star, initialDistance, limits));
+        if (index === 0) {
+          curveShape.moveTo(x, y);
+        } else {
+          curveShape.lineTo(x, y);
         }
-        if (Number.isFinite(destroyTime) && a.time >= destroyTime) {
-          break;
-        }
-        const midTime = (a.time + b.time) / 2;
-        const sample = sampleStar(star, midTime);
-        const distance = effectivePlanetDistanceAU(initialDistance, catalogMass, sample.mass);
-        const lum = luminosity(sample);
-        const inner = Math.sqrt(lum) * coeffs.inner;
-        const outer = Math.sqrt(lum) * coeffs.outer;
-        const status = classifyPlanetDistance(distance, inner, outer);
-        const x1 = timeToX(a.time, timespan);
-        const x2 = timeToX(b.time, timespan);
-        stripBands.addChild(
-          new Rectangle(x1, STRIP_TOP, Math.max(0.5, x2 - x1), STRIP_HEIGHT, {
-            fill: STATUS_COLORS[status],
-          }),
-        );
       }
+      zoneCurve.shape = curveShape;
+
+      // Habitability strip: one rectangle per continuous status.
+      stripBands.children = computeStatusIntervals(star, initialDistance, limits, destroyTime).map(
+        ({ start, end, status }) => {
+          const x = timeToX(start, timespan);
+          return new Rectangle(x, STRIP_TOP, timeToX(end, timespan) - x, STRIP_HEIGHT, {
+            fill: STATUS_COLORS[status],
+          });
+        },
+      );
 
       // Axis tick labels (My / Gy).
       axisTicksLayer.removeAllChildren();
@@ -293,7 +261,7 @@ export class SHZTimelineNode extends Node {
       for (const epoch of star.epochsList) {
         const x = timeToX(epoch.time, timespan);
         epochTicksLayer.addChild(
-          new Line(x, TEMP_CHART_TOP, x, STRIP_TOP + STRIP_HEIGHT, {
+          new Line(x, ZONE_CHART_TOP, x, STRIP_TOP + STRIP_HEIGHT, {
             stroke: HabitableZonesColors.gridColorProperty,
             lineWidth: 1,
           }),
@@ -309,7 +277,7 @@ export class SHZTimelineNode extends Node {
           fill: HabitableZonesColors.textColorProperty,
           maxWidth: 160,
           left: 3,
-          top: TEMP_CHART_TOP + 3,
+          top: ZONE_CHART_TOP + 3,
         }),
       );
       const epochLabels: { time: number; label: string; row: number }[] = [];
@@ -325,7 +293,7 @@ export class SHZTimelineNode extends Node {
           fill: HabitableZonesColors.textColorProperty,
           maxWidth: 160,
           centerX: timeToX(time, timespan),
-          bottom: TEMP_CHART_TOP - 2 - row * EPOCH_LABEL_ROW_HEIGHT,
+          bottom: ZONE_CHART_TOP - 2 - row * EPOCH_LABEL_ROW_HEIGHT,
         });
         text.left = Math.max(0, Math.min(text.left, TIMELINE_WIDTH - text.width));
         epochTicksLayer.addChild(text);
@@ -339,7 +307,7 @@ export class SHZTimelineNode extends Node {
         }
         const x = timeToX(timeMyr, timespan);
         eventMarkersLayer.addChild(
-          new Line(x, TEMP_CHART_TOP, x, STRIP_TOP + STRIP_HEIGHT, {
+          new Line(x, ZONE_CHART_TOP, x, STRIP_TOP + STRIP_HEIGHT, {
             stroke: color,
             lineWidth: 2,
             lineDash: [3, 3],
@@ -354,13 +322,13 @@ export class SHZTimelineNode extends Node {
     };
 
     // ── Draggable cursor ───────────────────────────────────────────────────────
-    const cursorLine = new Line(0, TEMP_CHART_TOP, 0, STRIP_TOP + STRIP_HEIGHT, {
+    const cursorLine = new Line(0, ZONE_CHART_TOP, 0, STRIP_TOP + STRIP_HEIGHT, {
       stroke: HabitableZonesColors.accentColorProperty,
       lineWidth: 2,
       cursor: "ew-resize",
       tagName: "div",
       focusable: true,
-      focusHighlight: Shape.rectangle(-6, TEMP_CHART_TOP - 4, 12, STRIP_TOP + STRIP_HEIGHT - TEMP_CHART_TOP + 8),
+      focusHighlight: Shape.rectangle(-6, ZONE_CHART_TOP - 4, 12, STRIP_TOP + STRIP_HEIGHT - ZONE_CHART_TOP + 8),
       accessibleName: a11y.controls.timelineCursorStringProperty,
       accessibleHelpText: a11y.controls.timelineCursorHelpTextStringProperty,
     });
@@ -427,9 +395,9 @@ export class SHZTimelineNode extends Node {
 
     this.children = [
       header,
-      tempChartRect,
+      zoneChartRect,
       stripClip,
-      tempCurveClip,
+      zoneCurveClip,
       tooHotLine,
       tooColdLine,
       tooHotLabel,

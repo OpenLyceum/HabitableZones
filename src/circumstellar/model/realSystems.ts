@@ -2,7 +2,8 @@
  * realSystems.ts
  *
  * Known exoplanet system presets from MainTimeline.as:507-595. Selecting a
- * preset locks the star mass and offers discrete planet pericenter distances.
+ * preset locks the star mass and offers discrete planet pericenter distances. HD 40307 b is
+ * corrected; doc/model.md lists where the other values differ from current catalogs.
  */
 export type RealSystemPlanet = {
   readonly label: string;
@@ -59,9 +60,10 @@ export const REAL_SYSTEMS: readonly RealSystemRecord[] = [
     name: "HD 40307",
     massSolar: 0.75,
     planets: [
+      // The Flash source has 0.47 AU, a misplaced decimal: planet b orbits in 4.3 days at 0.047 AU.
+      { label: "b", semiMajorAxisAU: 0.047, eccentricity: 0 },
       { label: "c", semiMajorAxisAU: 0.081, eccentricity: 0 },
       { label: "d", semiMajorAxisAU: 0.134, eccentricity: 0 },
-      { label: "b", semiMajorAxisAU: 0.47, eccentricity: 0 },
     ],
   },
   {
