@@ -37,7 +37,7 @@ src/common/
   HabitableZonesPanel.ts, HabitableZonesButtonOptions.ts, HabitableZonesHotkeyData.ts
 
 src/HabitableZonesConstants.ts    HZ coeffs, ranges, diagram/timeline layout, playback duration
-src/preferences/                  query parameters (hzLimits, system); preferences model empty, no Simulation tab
+src/preferences/                  query parameters (hzLimits, system) and the fullTrack preference
 ```
 
 Data flows Model → View through AXON `Property` / `DerivedProperty` / `Multilink`.
@@ -62,12 +62,13 @@ Data flows Model → View through AXON `Property` / `DerivedProperty` / `Multili
 
 ## Query parameters
 
-Declared and documented in `src/preferences/habitableZonesQueryParameters.ts`; both are `public`. Both are startup presets, not live preferences: the play area already has a live control for each (HZ-limits toggle, real-system combo box), so `CircumstellarScreen` passes them to `new CircumstellarModel({ initialHzMode, initialRealSystemId })` and Reset All returns to them. So there is nothing for a Preferences → Simulation tab, and `createSimulationPreferences` returns an empty list, which hides the tab (decided 2026-12-28). A preference that repeated a play-area control would only add a second place to change it. The first real preference added to that list brings the tab back.
+Declared and documented in `src/preferences/habitableZonesQueryParameters.ts`; all are `public`. `hzLimits` and `system` are startup presets, not live preferences: the play area already has a live control for each (HZ-limits toggle, real-system combo box), so `CircumstellarScreen` passes them to `new CircumstellarModel({ initialHzMode, initialRealSystemId })` and Reset All returns to them. `fullTrack` is different: it is a preference (Preferences → Simulation), because the play area has no control for it. It applies at once, Reset All leaves it alone, and it is off by default so that the H-R diagram does not give away the star's future.
 
 | Parameter | Valid values | Default | Effect |
 |---|---|---|---|
 | `hzLimits` | `HZ_MODES` (`optimistic`, `conservative`) | `optimistic` | Initial `hzModeProperty` |
 | `system` | `REAL_SYSTEM_PRESET_IDS` (`none` + the six `REAL_SYSTEMS` ids) | `none` | Initial `selectedRealSystemIdProperty`; locks the star mass and places the planet at its first pericenter |
+| `fullTrack` | boolean | `false` | `fullTrackVisibleProperty` → the whole life path in `HRDiagramNode` |
 
 `REAL_SYSTEM_PRESET_IDS` lives in `HabitableZonesConstants.ts` because `preferences/` may not import screen code; a test in `CircumstellarModel.test.ts` keeps it in sync with `REAL_SYSTEMS`. `reset()` passes the real-system Property through `none` so a startup preset re-applies its star and planet even when the selection never changed.
 

@@ -9,7 +9,7 @@
  *   3. a full-width "Timeline and Simulation Controls" region (bottom).
  */
 
-import { Multilink } from "scenerystack/axon";
+import { Multilink, type TReadOnlyProperty } from "scenerystack/axon";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
 import { Node } from "scenerystack/scenery";
 import { ResetAllButton } from "scenerystack/scenery-phet";
@@ -36,7 +36,11 @@ const GENERAL_SETTINGS_MAX_WIDTH = 230;
 export type CircumstellarScreenViewOptions = ScreenViewOptions;
 
 export class CircumstellarScreenView extends ScreenView {
-  public constructor(model: CircumstellarModel, providedOptions?: CircumstellarScreenViewOptions) {
+  public constructor(
+    model: CircumstellarModel,
+    fullTrackVisibleProperty: TReadOnlyProperty<boolean>,
+    providedOptions?: CircumstellarScreenViewOptions,
+  ) {
     const options = optionize<CircumstellarScreenViewOptions, EmptySelfOptions, ScreenViewOptions>()(
       {
         screenSummaryContent: new CircumstellarScreenSummaryContent(model),
@@ -65,7 +69,7 @@ export class CircumstellarScreenView extends ScreenView {
     generalSettingsPanel.top = middleTop;
     this.addChild(generalSettingsPanel);
 
-    const hrDiagramNode = new HRDiagramNode(model);
+    const hrDiagramNode = new HRDiagramNode(model, fullTrackVisibleProperty);
     const hrPanel = new HabitableZonesPanel(hrDiagramNode);
     hrPanel.right = this.layoutBounds.maxX - MARGIN;
     hrPanel.top = middleTop;

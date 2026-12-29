@@ -15,6 +15,7 @@ import type { Tandem } from "scenerystack/tandem";
 import { createCircumstellarIcon } from "../common/HabitableZonesScreenIcons.js";
 import HabitableZonesColors from "../HabitableZonesColors.js";
 import { HZ_MODES, REAL_SYSTEM_PRESET_IDS } from "../HabitableZonesConstants.js";
+import type { HabitableZonesPreferencesModel } from "../preferences/HabitableZonesPreferencesModel.js";
 import habitableZonesQueryParameters from "../preferences/habitableZonesQueryParameters.js";
 import { CircumstellarModel } from "./model/CircumstellarModel.js";
 import { CircumstellarKeyboardHelpContent } from "./view/CircumstellarKeyboardHelpContent.js";
@@ -24,7 +25,7 @@ import { CircumstellarScreenView } from "./view/CircumstellarScreenView.js";
 type CircumstellarScreenOptions = ScreenOptions & { tandem: Tandem };
 
 export class CircumstellarScreen extends Screen<CircumstellarModel, CircumstellarScreenView> {
-  public constructor(options: CircumstellarScreenOptions) {
+  public constructor(preferences: HabitableZonesPreferencesModel, options: CircumstellarScreenOptions) {
     super(
       // Model factory — called once when the screen is first shown
       () =>
@@ -34,7 +35,7 @@ export class CircumstellarScreen extends Screen<CircumstellarModel, Circumstella
         }),
       // View factory — receives the model instance
       (model) =>
-        new CircumstellarScreenView(model, {
+        new CircumstellarScreenView(model, preferences.fullTrackVisibleProperty, {
           tandem: options.tandem.createTandem("view"),
         }),
       optionize<CircumstellarScreenOptions, EmptySelfOptions, ScreenOptions>()(

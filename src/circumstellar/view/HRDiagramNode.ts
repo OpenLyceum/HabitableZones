@@ -2,14 +2,15 @@
  * HRDiagramNode.ts
  *
  * Hertzsprung-Russell diagram for the selected star: a faint main-sequence
- * reference curve, the star's evolutionary track, and a highlighted marker at
+ * reference curve, the star's evolutionary track up to the current age (optionally its
+ * whole track as well), and a highlighted marker at
  * the current age. Model ref: SHZHRDiagram.as, star-properties.jsx.
  *
  * Matching the React port, the chart shows no numeric tick labels — only the
  * framed plot with reversed temperature (x) and luminosity (y) axes and short
  * arrow-annotated axis titles.
  */
-import { Multilink } from "scenerystack/axon";
+import { Multilink, type TReadOnlyProperty } from "scenerystack/axon";
 import { ChartRectangle, ChartTransform, GridLineSet, LinePlot, ScatterPlot } from "scenerystack/bamboo";
 import { Range, Vector2 } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
@@ -33,6 +34,9 @@ const MAX_LOG_TEMP = Math.log10(200000);
 const MIN_LOG_LUM = -6;
 const MAX_LOG_LUM = 7;
 
+/** Faint, so that the path up to the current age stands out on top of it. */
+const FULL_TRACK_OPACITY = 0.6;
+
 const AXIS_LABEL_FONT = new PhetFont(10);
 const TITLE_FONT = new PhetFont(11);
 
@@ -48,7 +52,11 @@ const MAIN_SEQUENCE_POINTS: Vector2[] = [...SHZ_STARS]
   });
 
 export class HRDiagramNode extends Node {
-  public constructor(model: CircumstellarModel) {
+  /**
+   * @param model
+   * @param fullTrackVisibleProperty - whether the star's whole life path is shown (a preference)
+   */
+  public constructor(model: CircumstellarModel, fullTrackVisibleProperty: TReadOnlyProperty<boolean>) {
     super({ isDisposable: false });
 
     const strings = StringManager.getInstance().getCircumstellarStrings();
@@ -81,6 +89,17 @@ export class HRDiagramNode extends Node {
       stroke: HabitableZonesColors.gridColorProperty,
       lineWidth: 1,
       lineDash: [4, 4],
+    });
+
+    const fullTrackPlot = new LinePlot(chartTransform, [], {
+      stroke: HabitableZonesColors.accentColorProperty,
+      lineWidth: 1,
+      opacity: FULL_TRACK_OPACITY,
+      visibleProperty: fullTrackVisibleProperty,
+    });
+    model.selectedStarIndexProperty.link((starIndex) => {
+      const points = SHZ_STARS[starIndex]?.dataTable ?? [];
+      fullTrackPlot.setDataSet(points.map((point) => new Vector2(point.logTemp, point.logLum)));
     });
 
     const trackData: Vector2[] = [];
@@ -148,7 +167,7 @@ export class HRDiagramNode extends Node {
         gridY,
         new Node({
           clipArea: Shape.rectangle(0, 0, PLOT_WIDTH, PLOT_HEIGHT),
-          children: [mainSequencePlot, trackPlot, markerPlot],
+          children: [mainSequencePlot, fullTrackPlot, trackPlot, markerPlot],
         }),
         offChartLabel,
       ],

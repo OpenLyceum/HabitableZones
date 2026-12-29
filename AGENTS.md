@@ -22,7 +22,7 @@ Shared code uses the `HabitableZones` prefix; per-screen code uses `Circumstella
 | Animation | `src/common/TimeModel.ts` (partial use on Circumstellar) |
 | Colors / constants | `src/HabitableZonesColors.ts`, `src/HabitableZonesConstants.ts` |
 | Strings | `src/i18n/StringManager.ts` |
-| Preferences | `src/preferences/`: query params `hzLimits`, `system` (startup presets for Circumstellar; see `doc/implementation-notes.md`); preferences model empty; `createSimulationPreferences` returns `[]`, which hides the empty Simulation tab on purpose |
+| Preferences | `src/preferences/`: query params `hzLimits`, `system` (startup presets for Circumstellar; see `doc/implementation-notes.md`); plus the `fullTrack` preference (whole life path on the H-R diagram) |
 | Entry | `src/main.ts` |
 
 ## Model

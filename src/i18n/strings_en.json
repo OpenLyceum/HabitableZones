@@ -165,6 +165,8 @@
     }
   },
   "preferences": {
-    "title": "Simulation"
+    "title": "Simulation",
+    "fullTrack": "Show the star’s whole path on the H-R diagram",
+    "fullTrackDescription": "A thin line shows how the star moves on the diagram during its whole life. When off, only the path up to the current age is drawn, so students can predict what comes next."
   }
 }

@@ -2,26 +2,28 @@
  * HabitableZonesPreferencesModel.ts
  *
  * Model for the simulation-specific preferences shown in Preferences →
- * Simulation. Currently empty: the sim's query parameters (`hzLimits`,
- * `system`) are startup presets read by CircumstellarScreen, because the play
- * area already has live controls for both. Add Properties here when the sim
- * gains real preferences.
- * The constructor keeps an optional tandem so main.ts can pass one without
- * changing call sites when preferences are added later.
+ * Simulation. Each preference Property takes its initial value from the
+ * corresponding query parameter in habitableZonesQueryParameters. Reset All leaves
+ * preferences alone. The other query parameters only preset play-area controls.
  */
 
+import { BooleanProperty } from "scenerystack/axon";
 import type { Tandem } from "scenerystack/tandem";
 import HabitableZonesNamespace from "../HabitableZonesNamespace.js";
-import "./habitableZonesQueryParameters.js";
+import habitableZonesQueryParameters from "./habitableZonesQueryParameters.js";
 
 export class HabitableZonesPreferencesModel {
-  // biome-ignore lint/complexity/noUselessConstructor: tandem reserved for future preference Properties
-  public constructor(_tandem?: Tandem) {
-    // No sim-specific preferences yet.
+  /** Whether the H-R diagram also shows the star's whole life path. */
+  public readonly fullTrackVisibleProperty: BooleanProperty;
+
+  public constructor(tandem?: Tandem) {
+    this.fullTrackVisibleProperty = new BooleanProperty(habitableZonesQueryParameters.fullTrack, {
+      ...(tandem && { tandem: tandem.createTandem("fullTrackVisibleProperty") }),
+    });
   }
 
   public reset(): void {
-    // No-op until preferences are added.
+    this.fullTrackVisibleProperty.reset();
   }
 }
 

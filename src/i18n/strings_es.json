@@ -165,6 +165,8 @@
     }
   },
   "preferences": {
-    "title": "Simulación"
+    "title": "Simulación",
+    "fullTrack": "Mostrar la trayectoria completa de la estrella en el diagrama H-R",
+    "fullTrackDescription": "Una línea fina muestra cómo se mueve la estrella en el diagrama durante toda su vida. Si se desactiva, solo se dibuja la trayectoria hasta la edad actual, para que los estudiantes predigan lo que sigue."
   }
 }

@@ -26,17 +26,17 @@ import { GalacticScreen } from "./galactic/GalacticScreen.js";
 import HabitableZonesColors from "./HabitableZonesColors.js";
 import { StringManager } from "./i18n/StringManager.js";
 import { HabitableZonesPreferencesModel } from "./preferences/HabitableZonesPreferencesModel.js";
-import { createSimulationPreferences } from "./preferences/HabitableZonesPreferencesNode.js";
+import { HabitableZonesPreferencesNode } from "./preferences/HabitableZonesPreferencesNode.js";
 
 onReadyToLaunch(() => {
   const stringManager = StringManager.getInstance();
   const screenNames = stringManager.getScreenNames();
 
-  // Simulation-specific preferences (wire query-parameter defaults when any are added).
+  // Simulation-specific preferences (initial values from the query parameters).
   const simPreferences = new HabitableZonesPreferencesModel(Tandem.ROOT.createTandem("preferences"));
 
   const screens = [
-    new CircumstellarScreen({
+    new CircumstellarScreen(simPreferences, {
       // The screen name Property updates automatically when the locale changes
       name: screenNames.circumstellarStringProperty,
       tandem: Tandem.ROOT.createTandem("circumstellarScreen"),
@@ -60,7 +60,9 @@ onReadyToLaunch(() => {
         supportsInteractiveHighlights: true,
       },
       simulationOptions: {
-        customPreferences: createSimulationPreferences(simPreferences),
+        customPreferences: [
+          { createContent: (tandem: Tandem) => new HabitableZonesPreferencesNode(simPreferences, tandem) },
+        ],
       },
       localizationOptions: {
         // Adds a language picker in Preferences → Language

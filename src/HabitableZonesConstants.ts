@@ -216,3 +216,15 @@ HabitableZonesNamespace.register("HabitableZonesConstants", {
   GALACTIC_DISC_PIXELS_PER_KPC,
   GALACTIC_PLOT_PIXELS_PER_KPC,
 });
+
+/** Settings for preferences/HabitableZonesPreferencesNode.ts (px). */
+export const HABITABLE_ZONES_PREFERENCES_NODE_SETTINGS = {
+  /** Control label font size (px). */
+  LABEL_FONT_SIZE: 14,
+  /** Font size (px) and line width (px) of the sentence that explains the control. */
+  DESCRIPTION_FONT_SIZE: 12,
+  DESCRIPTION_LINE_WRAP: 440,
+  HEADER_FONT_SIZE: 18,
+  /** VBox spacing between preference rows. */
+  SPACING: 12,
+};

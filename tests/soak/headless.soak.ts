@@ -24,11 +24,11 @@ function buildSim() {
   const stringManager = StringManager.getInstance();
   const screenNames = stringManager.getScreenNames();
 
-  // Simulation-specific preferences (wire query-parameter defaults when any are added).
+  // Simulation-specific preferences (initial values from the query parameters).
   const simPreferences = new HabitableZonesPreferencesModel(Tandem.ROOT.createTandem("preferences"));
 
   const screens = [
-    new CircumstellarScreen({
+    new CircumstellarScreen(simPreferences, {
       // The screen name Property updates automatically when the locale changes
       name: screenNames.circumstellarStringProperty,
       tandem: Tandem.ROOT.createTandem("circumstellarScreen"),

@@ -47,6 +47,18 @@ const habitableZonesQueryParameters = QueryStringMachine.getAll({
     validValues: [...REAL_SYSTEM_PRESET_IDS],
     public: true,
   },
+  /**
+   * Whether the H-R diagram also shows, faintly, the whole path the star follows
+   * during its life. Off by default: the diagram then draws only the path up to
+   * the current age, so students can predict where the star goes next. Turn it on
+   * to compare stars of different mass at a glance. Also in Preferences →
+   * Simulation, since the play area has no control for it.
+   */
+  fullTrack: {
+    type: "boolean",
+    defaultValue: false,
+    public: true,
+  },
 });
 
 HabitableZonesNamespace.register("habitableZonesQueryParameters", habitableZonesQueryParameters);

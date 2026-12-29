@@ -165,6 +165,8 @@
     }
   },
   "preferences": {
-    "title": "Simulation"
+    "title": "Simulation",
+    "fullTrack": "Afficher le trajet complet de l’étoile sur le diagramme H-R",
+    "fullTrackDescription": "Une ligne fine montre le déplacement de l’étoile sur le diagramme pendant toute sa vie. Si l’option est désactivée, seul le trajet jusqu’à l’âge actuel est tracé, pour que les élèves prédisent la suite."
   }
 }
