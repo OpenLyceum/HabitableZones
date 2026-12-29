@@ -37,7 +37,7 @@ src/common/
   HabitableZonesPanel.ts, HabitableZonesButtonOptions.ts, HabitableZonesHotkeyData.ts
 
 src/HabitableZonesConstants.ts    HZ coeffs, ranges, diagram/timeline layout, playback duration
-src/preferences/                  query parameters (hzLimits, system); preferences model/node still empty
+src/preferences/                  query parameters (hzLimits, system); preferences model empty, no Simulation tab
 ```
 
 Data flows Model → View through AXON `Property` / `DerivedProperty` / `Multilink`.
@@ -62,7 +62,7 @@ Data flows Model → View through AXON `Property` / `DerivedProperty` / `Multili
 
 ## Query parameters
 
-Declared and documented in `src/preferences/habitableZonesQueryParameters.ts`; both are `public`. Both are startup presets, not live preferences: the play area already has a live control for each (HZ-limits toggle, real-system combo box), so `CircumstellarScreen` passes them to `new CircumstellarModel({ initialHzMode, initialRealSystemId })` and Reset All returns to them. The Preferences → Simulation tab stays empty.
+Declared and documented in `src/preferences/habitableZonesQueryParameters.ts`; both are `public`. Both are startup presets, not live preferences: the play area already has a live control for each (HZ-limits toggle, real-system combo box), so `CircumstellarScreen` passes them to `new CircumstellarModel({ initialHzMode, initialRealSystemId })` and Reset All returns to them. So there is nothing for a Preferences → Simulation tab, and `createSimulationPreferences` returns an empty list, which hides the tab (decided 2026-12-28). A preference that repeated a play-area control would only add a second place to change it. The first real preference added to that list brings the tab back.
 
 | Parameter | Valid values | Default | Effect |
 |---|---|---|---|

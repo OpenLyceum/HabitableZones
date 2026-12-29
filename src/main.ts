@@ -26,7 +26,7 @@ import { GalacticScreen } from "./galactic/GalacticScreen.js";
 import HabitableZonesColors from "./HabitableZonesColors.js";
 import { StringManager } from "./i18n/StringManager.js";
 import { HabitableZonesPreferencesModel } from "./preferences/HabitableZonesPreferencesModel.js";
-import { HabitableZonesPreferencesNode } from "./preferences/HabitableZonesPreferencesNode.js";
+import { createSimulationPreferences } from "./preferences/HabitableZonesPreferencesNode.js";
 
 onReadyToLaunch(() => {
   const stringManager = StringManager.getInstance();
@@ -60,11 +60,7 @@ onReadyToLaunch(() => {
         supportsInteractiveHighlights: true,
       },
       simulationOptions: {
-        customPreferences: [
-          {
-            createContent: (tandem: Tandem) => new HabitableZonesPreferencesNode(simPreferences, tandem),
-          },
-        ],
+        customPreferences: createSimulationPreferences(simPreferences),
       },
       localizationOptions: {
         // Adds a language picker in Preferences → Language
